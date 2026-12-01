@@ -7,7 +7,20 @@ if (is_post()) {
     $p = one("SELECT * FROM providers WHERE id = ? AND source = 'candidature'" . scope_sql('universe'), [(int) ($_POST['id'] ?? 0)]);
     if ($p) {
         $act = $_POST['action'] ?? '';
-        if ($act === 'verify') { q("UPDATE providers SET kyc_status = 'verified', active = 1 WHERE id = ?", [$p['id']]); provider_validated_chat($p); flash('success', "{$p['name']} vérifié et activé."); }
+        // Dossier envoyé sans compte : ChapTarif crée le compte (mot de passe provisoire à transmettre par WhatsApp).
+        $mkAccount = function () use ($p) {
+            $pw = substr(str_replace(['+', '/', '='], '', base64_encode(random_bytes(9))), 0, 8);
+            $u = one('SELECT id FROM users WHERE phone = ?', [$p['phone']]);
+            if ($u) q('UPDATE users SET password_hash = ?, active = 1 WHERE id = ?', [password_hash($pw, PASSWORD_DEFAULT), $u['id']]);
+            else insert('users', ['role' => 'client', 'name' => $p['name'], 'phone' => $p['phone'], 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'active' => 1, 'created_at' => now()]);
+            $_SESSION['new_account'] = ['name' => $p['name'], 'phone' => $p['phone'], 'pw' => $pw, 'existing' => (bool) $u];
+        };
+        if ($act === 'verify') {
+            q("UPDATE providers SET kyc_status = 'verified', active = 1 WHERE id = ?", [$p['id']]);
+            if (($p['via'] ?? '') === 'dossier' && !one('SELECT id FROM users WHERE phone = ?', [$p['phone']])) $mkAccount();
+            provider_validated_chat($p); flash('success', "{$p['name']} vérifié et activé.");
+        }
+        if ($act === 'account' && ($p['via'] ?? '') === 'dossier') { $mkAccount(); flash('success', 'Compte créé : transmettez les identifiants au prestataire (encadré en haut de page).'); }
         if ($act === 'reject') { q("UPDATE providers SET kyc_status = 'rejected', active = 0 WHERE id = ?", [$p['id']]); flash('info', "Candidature de {$p['name']} refusée."); }
         audit('candidature.' . $act, $p['name'] . ' #' . $p['id']);
     }
@@ -24,6 +37,17 @@ $nav = 'candidatures';
 view('admin/header', compact('page', 'nav'));
 $tabs = ['pending' => 'À vérifier', 'verified' => 'Validées', 'rejected' => 'Refusées', 'all' => 'Toutes'];
 ?>
+<?php if (!empty($_SESSION['new_account'])): $na = $_SESSION['new_account']; unset($_SESSION['new_account']);
+  $wa = preg_replace('/\D+/', '', (string) $na['phone']);
+  $msg = "Bonjour " . $na['name'] . ",\n\nVotre dossier ChapTarif est validé ✅ Votre compte prestataire est créé.\n\nConnectez-vous sur " . (APP_URL ?: 'https://chaptarif.com') . "/devenir-prestataire#connexion\nNuméro : " . fmt_phone($na['phone']) . "\nMot de passe provisoire : " . $na['pw'] . "\n\nVous pourrez ensuite choisir votre propre mot de passe avec « Mot de passe oublié ».\n\nL’équipe ChapTarif"; ?>
+<div class="panel" style="border:2px solid #2E7D5B;background:#F1FAF5;margin-bottom:14px">
+  <b>🔑 Compte <?= $na['existing'] ? 'mis à jour' : 'créé' ?> pour <?= e($na['name']) ?></b>
+  <p style="margin:.4rem 0">Numéro : <b><?= e(fmt_phone($na['phone'])) ?></b> · Mot de passe provisoire : <b style="font-size:1.1rem;letter-spacing:.05em"><?= e($na['pw']) ?></b></p>
+  <p class="muted small" style="margin:.2rem 0 .6rem">Ce mot de passe ne sera plus affiché après ce rechargement : envoyez-le maintenant.</p>
+  <textarea readonly rows="6" style="width:100%;font:inherit;padding:8px;border-radius:10px;border:1px solid #CDE8DA"><?= e($msg) ?></textarea>
+  <p style="margin:.6rem 0 0"><a class="btn btn-primary btn-sm" target="_blank" rel="noopener" href="https://wa.me/<?= e($wa) ?>?text=<?= rawurlencode($msg) ?>">💬 Envoyer sur WhatsApp</a></p>
+</div>
+<?php endif; ?>
 <p class="muted">Candidatures envoyées depuis <a href="/devenir-prestataire" target="_blank" rel="noopener">/devenir-prestataire</a>.</p>
 <div class="cd-bar">
   <nav class="cd-tabs">
@@ -64,13 +88,16 @@ $tabs = ['pending' => 'À vérifier', 'verified' => 'Validées', 'rejected' => '
         <?php endforeach; ?>
       </div>
     </div>
-    <div class="cd-status" data-l="Statut"><?= kyc_badge($p['kyc_status'], $p) ?></div>
+    <div class="cd-status" data-l="Statut"><?= kyc_badge($p['kyc_status'], $p) ?><?php if (($p['via'] ?? '') === 'dossier'): $hasAcc = (bool) one('SELECT id FROM users WHERE phone = ?', [$p['phone']]); ?> <span class="badge badge-<?= $hasAcc ? 'green' : 'amber' ?>">📎 Dossier reçu<?= $hasAcc ? '' : ' · compte à créer' ?></span><?php endif; ?></div>
     <div class="cd-acts" data-l="Actions">
       <?php if ($p['kyc_status'] !== 'verified'): ?>
         <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><button class="btn btn-primary btn-sm" name="action" value="verify">✓ Valider</button></form>
       <?php endif; ?>
       <?php if ($p['kyc_status'] === 'pending'): ?>
         <form method="post" data-confirm="Refuser cette candidature ?"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><button class="btn btn-ghost btn-sm" name="action" value="reject">Refuser</button></form>
+      <?php endif; ?>
+      <?php if (($p['via'] ?? '') === 'dossier' && $p['kyc_status'] === 'verified'): ?>
+        <form method="post" data-confirm="Créer le compte (ou générer un nouveau mot de passe provisoire) ?"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $p['id'] ?>"><button class="btn btn-soft btn-sm" name="action" value="account">🔑 Compte / mot de passe</button></form>
       <?php endif; ?>
       <?php $pu = one('SELECT id FROM users WHERE phone = ?', [$p['phone']]); if ($pu): ?><a class="btn btn-ghost btn-sm" href="/admin/chat?u=<?= (int) $pu['id'] ?>">Écrire</a><?php endif; ?>
       <a class="btn btn-soft btn-sm" href="/admin/prestataire/voir?id=<?= (int) $p['id'] ?>">Voir le profil</a>

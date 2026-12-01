@@ -177,6 +177,10 @@ view('layout/header', compact('title', 'desc', 'active'));
         <?= csrf_field() ?>
         <div class="pa-head"><span class="pa-ico"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M18 8v6M15 11h6"/></svg></span>
           <div><h2>Devenez prestataire</h2><p>Inscription gratuite, en 3 étapes. Notre équipe valide votre dossier rapidement.</p></div></div>
+        <div class="pv-choice">
+          <a class="pv-ch" href="/envoyer-dossier"><svg class="i" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6m-3 3 3-3 3 3"/></svg><b>Envoyer mon dossier d’inscription</b><span class="go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span><small>Je transmets mes documents et ChapTarif crée mon compte.</small></a>
+          <a class="pv-ch alt" href="#form" data-pv-self><svg class="i" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M18 8v6M15 11h6"/></svg><b>Créer mon compte maintenant</b><span class="go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span><small>Je m’inscris directement et je complète mon profil.</small></a>
+        </div>
         <ol class="pa-steps" aria-label="Étapes">
           <li class="on"><b>1</b><span>Activité</span></li>
           <li><b>2</b><span>Compte</span></li>
