@@ -170,8 +170,8 @@ function universes(): array
             'pitch' => 'Louez votre véhicule en toute tranquillité.'],
         'chauffeur' => ['name' => 'Louer un chauffeur', 'short' => 'Chauffeur', 'emoji' => '', 'sub' => 'Chauffeur privé à la demande', 'color' => '#35557A', 'bg' => '#ECF1F7', 'img' => 'univers-chauffeur', 'url' => '/chauffeur', 'group' => 'Transports',
             'pitch' => 'Déplacez-vous en toute sérénité avec un chauffeur.'],
-        'location_camion' => ['name' => 'Location de gros camion', 'short' => 'Camion', 'emoji' => '', 'sub' => 'Fret & Déménagement', 'color' => '#8A5A2B', 'bg' => '#FBF2E9', 'img' => 'univers-location-camion', 'url' => '/location-camion', 'group' => 'Transports',
-            'pitch' => 'Un camion et son chauffeur pour vos déménagements, ramassage de gravier, meubles ou marchandises.'],
+        'location_camion' => ['name' => 'Cargo', 'short' => 'Cargo', 'emoji' => '', 'sub' => 'Fret & Déménagement', 'color' => '#8A5A2B', 'bg' => '#FBF2E9', 'img' => 'univers-location-camion', 'url' => '/location-camion', 'group' => 'Transports',
+            'pitch' => 'Un camion et son chauffeur pour vos déménagements, ramassage de gravier, meubles ou marchandises, etc.'],
         'covoiturage' => ['name' => 'Covoiturage', 'short' => 'Covoit.', 'emoji' => '', 'sub' => 'Trajets économiques partagés', 'color' => '#0E9F8E', 'bg' => '#E9FAF6', 'img' => 'univers-covoiturage', 'url' => '/covoiturage', 'group' => 'Transports',
             'pitch' => 'Voyagez à prix réduit, en toute sécurité, et partagez votre trajet avec des personnes qui vont dans la même direction que vous.'],
         //  Immobilier (Location)
