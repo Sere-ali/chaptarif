@@ -1972,3 +1972,30 @@ body:has(.ps-tabs) { padding-bottom: 96px; }
   .topbar .top-actions .btn-sm { padding-left: 7px; padding-right: 7px; font-size: .72rem; }
   .topbar .top-actions .lang-btn, .topbar .top-actions .lang { padding-left: 8px; padding-right: 8px; }
 }
+
+/* ===== Immobilier : cartes Appartement/Villa/Duplex & Meublé + fenêtre « Affinez votre recherche » ===== */
+.il-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+.il-mode { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 22px 10px 16px; min-height: 124px; border: 1.5px solid #E1E8EE; border-radius: 20px; background: #fff; color: #0F1B2D; cursor: pointer; font: inherit; transition: background .2s, border-color .2s, box-shadow .2s; }
+.il-mode b { font-size: 1rem; line-height: 1.2; }
+.il-mode small { font-size: .82rem; color: #5B6B7F; line-height: 1.2; }
+.il-mode.il-on { background: #E4F6EC; border-color: #BFE6CF; box-shadow: 0 0 0 3px rgba(30, 122, 62, .1); }
+.il-chk { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #C5CFD8; background: #fff; }
+.il-mode.il-on .il-chk { background: #1E7A3E; border-color: #1E7A3E; }
+.il-mode.il-on .il-chk::after { content: ""; position: absolute; left: 8px; top: 3px; width: 6px; height: 12px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.il-bed { flex-direction: column; align-items: stretch !important; gap: 10px; }
+.il-bed-t { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.il-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.il-ch { min-width: 46px; height: 42px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #D5DCE3; background: #fff; font: inherit; font-weight: 700; color: #0F1B2D; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.il-ch.on { background: #1E7A3E; border-color: #1E7A3E; color: #fff; }
+.il-ch-o { color: #1E7A3E; }
+.il-ch-o.on { color: #fff; }
+.il-bed .il-other { width: 100%; text-align: left; border: 1.5px solid #D5DCE3; border-radius: 12px; padding: 10px 12px; font: inherit; }
+.il-other[hidden], .il-extras[hidden] { display: none; }
+.il-sheet-box .il-row select { flex: 1; max-width: none; width: auto; min-width: 0; background: transparent !important; border-radius: 0; padding: 6px 22px 6px 6px; font-size: .86rem; text-align: right; text-align-last: right; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; color: #3B4B57; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235B6B7F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 2px center !important; }
+.il-sheet-box .il-row input[type=date] { min-width: 120px; }
+.il-fields .il-fld input:not([type=date]) { font-size: .92rem; text-overflow: ellipsis; padding-right: 28px; }
+@media (max-width: 380px) { .il-mode b { font-size: .92rem; } .il-mode { padding: 22px 6px 14px; } }
+.il-fld input[type=date]:invalid::-webkit-datetime-edit, .il-fld input[type=date]:invalid::-webkit-datetime-edit-fields-wrapper { color: transparent; }
+.il-fld input[type=date]:focus::-webkit-datetime-edit, .il-fld input[type=date]:focus::-webkit-datetime-edit-fields-wrapper { color: var(--ink); }
+.il-sheet-box .il-row > span { font-size: .88rem; }
+.il-sheet-box .il-row select { font-size: .8rem; }

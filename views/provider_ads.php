@@ -7,6 +7,8 @@ $adsTypes = (array) ($adsTypes ?? []);
 $adsChambres = (int) ($adsChambres ?? 0);
 $adsPiscine = !empty($adsPiscine);
 $adsJardin = !empty($adsJardin);
+$adsGarage = !empty($adsGarage);
+$adsMeuble = (string) ($adsMeuble ?? ''); // 'oui' = meublés seulement, 'non' = non meublés
 $adsList = (array) $adsUniverse;
 $ph = implode(',', array_fill(0, count($adsList), '?'));
 $rows = all("SELECT ps.*, p.name AS pname, p.commune AS pcommune, p.id AS pid, p.universe AS puni FROM provider_services ps JOIN providers p ON p.id = ps.provider_id WHERE p.universe IN ($ph) AND p.active = 1 AND p.kyc_status = 'verified' AND ps.active = 1 AND ps.status = 'approved' ORDER BY ps.id DESC", $adsList);
@@ -17,7 +19,15 @@ if ($adsCommune !== '') {
 }
 if ($adsDispo !== '') $rows = array_values(array_filter($rows, fn($r) => ($d = (json_decode((string) $r['attrs'], true)['dispo'] ?? '')) === '' || $d <= $adsDispo));
 if ($adsTypes) $rows = array_values(array_filter($rows, fn($r) => in_array((json_decode((string) $r['attrs'], true)['type'] ?? ''), $adsTypes, true)));
-if ($adsChambres) $rows = array_values(array_filter($rows, fn($r) => ($n = (int) (json_decode((string) $r['attrs'], true)['chambres'] ?? 0)) && ($adsChambres >= 4 ? $n >= 4 : $n === $adsChambres)));
+if ($adsChambres) $rows = array_values(array_filter($rows, function ($r) use ($adsChambres) {
+    $a = json_decode((string) $r['attrs'], true) ?: [];
+    $n = (int) ($a['chambres'] ?? 0);
+    if (!$n) { $t = (string) ($a['type'] ?? ''); $n = $t === 'Studio' ? 1 : (int) $t; }
+    return $n && ($adsChambres >= 5 ? $n >= $adsChambres : $n === $adsChambres);
+}));
+if ($adsGarage) $rows = array_values(array_filter($rows, fn($r) => (json_decode((string) $r['attrs'], true)['garage'] ?? '') === 'Oui'));
+if ($adsMeuble === 'oui') $rows = array_values(array_filter($rows, fn($r) => (json_decode((string) $r['attrs'], true)['meuble'] ?? '') === 'Oui'));
+if ($adsMeuble === 'non') $rows = array_values(array_filter($rows, fn($r) => (json_decode((string) $r['attrs'], true)['meuble'] ?? '') !== 'Oui'));
 if ($adsPiscine) $rows = array_values(array_filter($rows, fn($r) => (json_decode((string) $r['attrs'], true)['piscine'] ?? '') === 'Oui'));
 if ($adsJardin) $rows = array_values(array_filter($rows, fn($r) => (json_decode((string) $r['attrs'], true)['jardin'] ?? '') === 'Oui'));
 if (!$rows) { if (!empty($adsEmptyMsg)) echo '<div class="empty"><p>' . e($adsEmptyMsg) . '</p><a class="btn btn-primary" href="/immobilier">Modifier ma recherche</a></div>'; return; }
