@@ -39,7 +39,7 @@ $tabs = ['pending' => 'À vérifier', 'verified' => 'Validées', 'rejected' => '
 ?>
 <?php if (!empty($_SESSION['new_account'])): $na = $_SESSION['new_account']; unset($_SESSION['new_account']);
   $wa = preg_replace('/\D+/', '', (string) $na['phone']);
-  $msg = "Bonjour " . $na['name'] . ",\n\nVotre dossier ChapTarif est validé ✅ Votre compte prestataire est créé.\n\nConnectez-vous sur " . (APP_URL ?: 'https://chaptarif.com') . "/devenir-prestataire#connexion\nNuméro : " . fmt_phone($na['phone']) . "\nMot de passe provisoire : " . $na['pw'] . "\n\nVous pourrez ensuite choisir votre propre mot de passe avec « Mot de passe oublié ».\n\nL’équipe ChapTarif"; ?>
+  $msg = "Bonjour " . $na['name'] . ",\n\nVotre dossier ChapTarif est validé ✅ Votre compte prestataire est créé.\n\nConnectez-vous sur " . (APP_URL ?: 'https://chaptarif.com') . "/devenir-prestataire#connexion\nNuméro : " . fmt_phone($na['phone']) . "\nMot de passe provisoire : " . $na['pw'] . "\n\nSur téléphone, vous pourrez aussi activer l’empreinte dans votre espace.\n\nL’équipe ChapTarif"; ?>
 <div class="panel" style="border:2px solid #2E7D5B;background:#F1FAF5;margin-bottom:14px">
   <b>🔑 Compte <?= $na['existing'] ? 'mis à jour' : 'créé' ?> pour <?= e($na['name']) ?></b>
   <p style="margin:.4rem 0">Numéro : <b><?= e(fmt_phone($na['phone'])) ?></b> · Mot de passe provisoire : <b style="font-size:1.1rem;letter-spacing:.05em"><?= e($na['pw']) ?></b></p>

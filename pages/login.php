@@ -13,7 +13,7 @@ if (current_user() && !is_post()) redirect(login_dest($next, current_user()));
 $mode = in_array($_GET['mode'] ?? '', ['signup', 'reset'], true) ? $_GET['mode'] : 'login';
 $step = ($_GET['step'] ?? '') === 'code' && !empty($_SESSION['reset_phone']) ? 'code' : 'phone';
 $pk = $_SESSION['pk_pending'] ?? null;
-$pkStep = ($_GET['step'] ?? '') === 'passkey' && is_array($pk) && time() - (int) $pk['t'] < 600;
+$pkStep = is_mobile_ua() && ($_GET['step'] ?? '') === 'passkey' && is_array($pk) && time() - (int) $pk['t'] < 600;
 $qs = fn(string $m = '') => '/connexion?' . ($m ? 'mode=' . $m . '&' : '') . 'next=' . urlencode($next);
 
 if (is_post()) {
@@ -35,7 +35,7 @@ if (is_post()) {
         }
         clear_attempts($key);
         // Empreinte enregistrée : elle est demandée après le mot de passe (double vérification).
-        if (provider_has_passkey($user)) {
+        if (is_mobile_ua() && provider_has_passkey($user)) {
             $_SESSION['pk_pending'] = ['uid' => (int) $user['id'], 'next' => login_dest($next, $user), 't' => time()];
             redirect('/connexion?step=passkey');
         }
@@ -181,10 +181,12 @@ view('layout/header', compact('title'));
         <label class="fld"><span>Mot de passe</span><input type="password" name="password" autocomplete="current-password" required></label>
         <button class="btn btn-primary btn-block btn-lg">Se connecter</button>
       </form>
+      <?php if (is_mobile_ua()): ?>
       <div class="pk-or"><span>ou</span></div>
       <button type="button" class="btn btn-soft btn-block pk-login" data-passkey-login data-next="<?= e($next) ?>">🔐 Me connecter avec ma clé de sécurité</button>
       <p class="fine center" data-passkey-msg></p>
       <script src="/assets/js/passkey.js?v=2" defer></script>
+      <?php endif; ?>
       <p class="center mt"><a href="<?= e($qs('reset')) ?>">Mot de passe oublié ?</a></p>
 
     <?php elseif ($mode === 'signup' && ($_GET['step'] ?? '') === 'code' && !empty($_SESSION['signup_pending'])): ?>
@@ -214,11 +216,15 @@ view('layout/header', compact('title'));
 
     <?php else: ?>
       <h1 class="h2">Mot de passe oublié</h1>
+      <?php if (is_mobile_ua()): ?>
       <p class="muted">Pas besoin de mot de passe : connectez-vous avec votre empreinte digitale (clé de sécurité) enregistrée sur cet appareil.</p>
       <button type="button" class="btn btn-primary btn-block btn-lg pk-login" data-passkey-login data-next="<?= e($next) ?>">🔐 Me connecter avec mon empreinte</button>
       <p class="fine center" data-passkey-msg></p>
       <script src="/assets/js/passkey.js?v=2" defer></script>
-      <p class="muted center mt">Aucune empreinte enregistrée ? Contactez le support ChapTarif : nous vous aiderons à retrouver l'accès.</p>
+      <?php else: ?>
+      <p class="muted">Sur ordinateur, la connexion se fait avec votre mot de passe. Si vous l'avez oublié, contactez le support ChapTarif : nous vous aiderons à retrouver l'accès (ou connectez-vous depuis votre téléphone avec votre empreinte).</p>
+      <?php endif; ?>
+      <p class="muted center mt"><?= is_mobile_ua() ? 'Aucune empreinte enregistrée ? ' : '' ?> Contactez le support ChapTarif : nous vous aiderons à retrouver l'accès.</p>
       <p class="center mt"><a class="btn btn-soft" href="/contact">Contacter le support</a></p>
       <p class="center mt"><a href="<?= e($qs()) ?>">Retour à la connexion</a></p>
     <?php endif; ?>

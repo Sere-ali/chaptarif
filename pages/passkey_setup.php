@@ -2,6 +2,8 @@
 $me = current_user();
 if (!$me) redirect('/connexion?next=' . urlencode('/cle-de-securite'));
 $dest = safe_path((string) ($_SESSION['after_signup'] ?? '/compte'), '/compte');
+// Sur ordinateur : pas d'empreinte, connexion par mot de passe.
+if (!is_mobile_ua()) { provider_promote_pending($me); redirect($dest); }
 $must = !empty($_GET['pro']) || (int) val("SELECT COUNT(*) FROM providers WHERE phone = ? AND kyc_status = 'incomplete'", [$me['phone'] ?? '']) > 0;
 $keys = all('SELECT label, created_at FROM passkeys WHERE user_id = ? ORDER BY id DESC', [$me['id']]);
 $title = 'Clé de sécurité';

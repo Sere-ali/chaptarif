@@ -1050,6 +1050,12 @@ function prov_listed_sql(string $a = ''): string
 
 
 /** Un dossier de prestataire n'est transmis à l'équipe qu'une fois l'empreinte (passkey) enregistrée. */
+/** Téléphone ou tablette (l'empreinte n'est proposée que là ; sur ordinateur : mot de passe uniquement). */
+function is_mobile_ua(): bool
+{
+    return (bool) preg_match('/Android|iPhone|iPad|iPod|Mobile|Windows Phone/i', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+}
+
 function provider_has_passkey(array $u): bool
 {
     return (int) val('SELECT COUNT(*) FROM passkeys WHERE user_id = ?', [$u['id']]) > 0;
@@ -1057,7 +1063,7 @@ function provider_has_passkey(array $u): bool
 
 function provider_promote_pending(array $u): int
 {
-    if (empty($u['phone']) || !provider_has_passkey($u)) return 0;
+    if (empty($u['phone']) || (is_mobile_ua() && !provider_has_passkey($u))) return 0;
     $n = (int) val("SELECT COUNT(*) FROM providers WHERE phone = ? AND kyc_status = 'incomplete'", [$u['phone']]);
     if ($n) q("UPDATE providers SET kyc_status = 'pending' WHERE phone = ? AND kyc_status = 'incomplete'", [$u['phone']]);
     return $n;
