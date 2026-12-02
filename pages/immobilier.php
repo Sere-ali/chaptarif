@@ -125,6 +125,8 @@ $catMap = [
 // tant qu'aucun filtre n'est actif (avant que la personne ait choisi une famille de biens).
 $meuble = ($_GET['meuble'] ?? '') === '1';
 $classique = ($_GET['meuble'] ?? '') === '0';
+$checkin = valid_future_date($_GET['checkin'] ?? null, 730) ? (string) $_GET['checkin'] : '';
+$checkout = ($checkin !== '' && valid_future_date($_GET['checkout'] ?? null, 760) && $_GET['checkout'] > $checkin) ? (string) $_GET['checkout'] : '';
 $bodyClass = (!isset($_GET['go']) && $cat === '' && $type === '' && $commune === '' && !$meuble && !$classique) ? 'immo-m' : '';
 $tph = implode(',', array_fill(0, count(PROPERTY_TYPES), '?'));
 $sql = "SELECT * FROM properties WHERE active = 1 AND type IN ($tph)";
@@ -171,6 +173,7 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
       if (!empty($_GET['garage'])) $chips[] = 'Garage';
       if ($commune !== '') $chips[] = $commune;
       if ($dispo !== '') $chips[] = 'Dès le ' . fmt_date($dispo);
+      if ($meuble && $checkin !== '') $chips[] = 'Du ' . fmt_date($checkin) . ($checkout !== '' ? ' au ' . fmt_date($checkout) : '');
     ?>
     <div class="res-top">
       <h1 class="h3">Logements disponibles</h1>
@@ -180,7 +183,7 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
     <?php
       {
           $adsTitle = ''; $adsEmptyMsg = 'Aucun logement disponible pour cette sélection pour le moment. Essayez une autre commune ou un autre type de logement.';
-          $adsUniverse = 'immobilier'; $adsType = $type; $adsCommune = $commune; $adsDispo = $dispo;
+          $adsUniverse = 'immobilier'; $adsType = $type; $adsCommune = $commune; $adsDispo = ($meuble && $checkin !== '') ? $checkin : $dispo;
           $adsChambres = $nch; $adsPiscine = !empty($_GET['piscine']); $adsJardin = !empty($_GET['jardin']); $adsGarage = !empty($_GET['garage']); $adsMeuble = $meuble ? 'oui' : ($classique ? 'non' : '');
           if ($type === '') $adsTypes = $cat === 'maison' ? ['Villa', 'Duplex'] : ($cat === 'appart' ? array_values(array_diff(PROPERTY_TYPES, ['Villa', 'Duplex'])) : []);
           include __DIR__ . '/../views/provider_ads.php';
@@ -243,7 +246,9 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
           <label class="il-row il-sw"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#148A63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M3 13l2-6h14l2 6v4H3zM7 17v2M17 17v2"/></svg><span>Garage</span><input type="checkbox" name="garage" value="1" disabled><i></i></label>
         </div>
         <label class="il-row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#148A63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Commune ou quartier</span><input name="commune" list="immo-communes-l" placeholder="Choisir" maxlength="60" autocomplete="off"></label>
-        <label class="il-row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#148A63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Date de disponibilité</span><input type="date" name="dispo" min="<?= date('Y-m-d') ?>"></label>
+        <label class="il-row" data-row-dispo><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#148A63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Date de disponibilité</span><input type="date" name="dispo" min="<?= date('Y-m-d') ?>"></label>
+        <label class="il-row" data-row-stay hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#148A63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Date d’arrivée</span><input type="date" name="checkin" min="<?= date('Y-m-d') ?>" disabled></label>
+        <label class="il-row" data-row-stay hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#148A63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Date de départ</span><input type="date" name="checkout" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" disabled></label>
         <button type="submit" class="btn btn-primary btn-block btn-lg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg> Valider ma recherche</button>
       </form>
     </div>
@@ -254,9 +259,17 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
       var ex = f.querySelector('[data-extras]'), cat = f.querySelector('[data-sh-cat]'), chs = f.querySelectorAll('.il-ch'), oth = f.querySelector('[data-ch-other]');
       function setMode(m) {
         mode = m;
-        main.elements.meuble.value = m; main.elements.meuble.disabled = false; f.elements.meuble.value = m; f.elements.meuble.disabled = false;
+        f.elements.meuble.value = m; f.elements.meuble.disabled = false;
         f.querySelector('[data-sh-sub]').textContent = m ? 'Logements meublés : appartement, villa ou duplex.' : 'Trouvez le logement qui vous convient.';
+        f.querySelector('[data-row-dispo]').hidden = !!m; f.elements.dispo.disabled = !!m;
+        Array.prototype.forEach.call(f.querySelectorAll('[data-row-stay]'), function (r) { r.hidden = !m; r.querySelector('input').disabled = !m; });
       }
+      f.elements.checkin.addEventListener('change', function () {
+        var d = f.elements.checkin.value; if (!d) return;
+        var n = new Date(d + 'T00:00:00'); n.setDate(n.getDate() + 1);
+        var iso = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+        f.elements.checkout.min = iso; if (f.elements.checkout.value && f.elements.checkout.value < iso) f.elements.checkout.value = '';
+      });
       function setCat() {
         var maison = cat.value === 'maison';
         ex.hidden = !maison; Array.prototype.forEach.call(ex.querySelectorAll('input'), function (i) { i.disabled = !maison; if (!maison) i.checked = false; });
@@ -272,11 +285,13 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
       cat.addEventListener('change', setCat);
       Array.prototype.forEach.call(modes, function (c) {
         c.addEventListener('click', function () {
-          setMode(+c.dataset.mode); f.elements.commune.value = main.elements.commune.value; f.elements.dispo.value = main.elements.dispo.value; sh.hidden = false;
+          setMode(+c.dataset.mode); f.elements.commune.value = main.elements.commune.value; if (!+c.dataset.mode) f.elements.dispo.value = main.elements.dispo.value; sh.hidden = false;
         });
       });
       sh.addEventListener('click', function (e) { if (e.target.closest('[data-close-sheet]')) sh.hidden = true; });
-      f.addEventListener('submit', function () { main.elements.commune.value = f.elements.commune.value; main.elements.dispo.value = f.elements.dispo.value; });
+      f.addEventListener('submit', function (e) {
+        if (mode && f.elements.checkin.value && !f.elements.checkout.value) { e.preventDefault(); f.elements.checkout.focus(); if (f.elements.checkout.showPicker) try { f.elements.checkout.showPicker(); } catch (x) {} }
+      });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') sh.hidden = true; });
       var md = main.elements.dispo; md.addEventListener('input', function () { md.classList.toggle('has', !!md.value); }); md.addEventListener('change', function () { md.classList.toggle('has', !!md.value); });
       f.addEventListener('submit', function () { md.classList.toggle('has', !!md.value); });
