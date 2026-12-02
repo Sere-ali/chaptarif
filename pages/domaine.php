@@ -12,6 +12,8 @@ $active = $dk;
 // La page « Service à la personne » ne doit pas apparaître dans Google
 if ($dk === 'service-a-la-personne') { $noindex = true; header('X-Robots-Tag: noindex, nofollow, noarchive'); }
 $bodyClass = 'domaine-m' . ($dk === 'beaute' ? ' theme-beaute' : '') . ($dk === 'transport' ? ' dom-transport' : '') . ($dk === 'service-a-la-personne' ? ' dom-sap' : '') . ($dk === 'beaute' ? ' dom-sap dom-bea' : '');
+// Cargo n'est pas proposé aux clients sur la page Transport (reste disponible à l'inscription des prestataires).
+$listKeys = array_values(array_diff($d['keys'], $dk === 'transport' ? ['location_camion'] : []));
 $subs = array_map(fn ($k) => universe($k), $d['keys']);
 view('layout/header', compact('title', 'desc', 'active', 'bodyClass') + ['noindex' => $noindex ?? false]);
 ?>
@@ -25,7 +27,7 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass') + ['noinde
 <section class="section-tight">
   <div class="container">
     <div class="uni-grid">
-      <?php foreach ($d['keys'] as $__sk): $x = universe($__sk); $__soon = universe_closed($__sk); ?>
+      <?php foreach ($listKeys as $__sk): $x = universe($__sk); $__soon = universe_closed($__sk); ?>
         <<?= $__soon ? 'div' : 'a' ?> class="uni reveal<?= $__soon ? ' uni-soon' : '' ?>" <?= $__soon ? '' : 'href="' . $x['url'] . '"' ?> style="--c:<?= $x['color'] ?>;--bg:<?= $x['bg'] ?>">
           <div class="uni-img"><img src="<?= e(img($x['img'], 'w_640,h_420,c_fill,q_auto,f_auto')) ?>" alt="<?= e($x['name']) ?>" decoding="async" width="640" height="420"></div>
           <div class="uni-body"><span class="uni-emoji"><?= $x['emoji'] ?></span>
@@ -56,7 +58,7 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass') + ['noinde
     <h2 class="d-h2"><?= e($d['select_h2'] ?? 'Sélectionnez votre besoin') ?></h2>
     <p class="d-sub"><?= e($d['select_sub'] ?? 'Trouvez le meilleur tarif, en quelques clics.') ?></p>
     <div class="d-list">
-      <?php foreach ($d['keys'] as $sk): $x = universe($sk); $__soon = universe_closed($sk); ?>
+      <?php foreach ($listKeys as $sk): $x = universe($sk); $__soon = universe_closed($sk); ?>
         <<?= $__soon ? 'div' : 'a' ?> class="d-item reveal<?= in_array($sk, ['covoiturage', 'chauffeur', 'menage', 'maquilleuse'], true) ? ' d-alt' : '' ?><?= $__soon ? ' d-soon' : '' ?>" <?= $__soon ? '' : 'href="' . $x['url'] . '"' ?> style="--c:<?= $x['color'] ?>">
           <span class="d-item-img"><img src="<?= in_array($dk, ['transport', 'service-a-la-personne', 'beaute'], true) && is_file(__DIR__ . '/../public/assets/img/tr-' . $sk . '.jpg') ? '/assets/img/tr-' . $sk . '.jpg' : e(img($x['img'], 'w_200,h_200,c_fill,q_auto,f_auto')) ?>" alt="" decoding="async" width="60" height="60"></span>
           <span class="d-item-body">
