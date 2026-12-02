@@ -29,9 +29,9 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass') + ['noinde
         <<?= $__soon ? 'div' : 'a' ?> class="uni reveal<?= $__soon ? ' uni-soon' : '' ?>" <?= $__soon ? '' : 'href="' . $x['url'] . '"' ?> style="--c:<?= $x['color'] ?>;--bg:<?= $x['bg'] ?>">
           <div class="uni-img"><img src="<?= e(img($x['img'], 'w_640,h_420,c_fill,q_auto,f_auto')) ?>" alt="<?= e($x['name']) ?>" decoding="async" width="640" height="420"></div>
           <div class="uni-body"><span class="uni-emoji"><?= $x['emoji'] ?></span>
-            <h3><?= e($x['name']) ?></h3>
+            <h3><?= e($x['dname'] ?? $x['name']) ?></h3>
             <p class="uni-sub"><?= e($x['sub']) ?></p>
-            <p><?= e($x['pitch']) ?></p>
+            <p><?= e($x['dpitch'] ?? $x['pitch']) ?></p>
             <?php if ($__soon): ?><span class="uni-cta soon-b">⏱ Bientôt disponible</span><?php else: ?><span class="uni-cta">Comparer & réserver <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span><?php endif; ?>
           </div>
         </<?= $__soon ? 'div' : 'a' ?>>
@@ -60,8 +60,8 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass') + ['noinde
         <<?= $__soon ? 'div' : 'a' ?> class="d-item reveal<?= in_array($sk, ['covoiturage', 'chauffeur', 'menage', 'maquilleuse'], true) ? ' d-alt' : '' ?><?= $__soon ? ' d-soon' : '' ?>" <?= $__soon ? '' : 'href="' . $x['url'] . '"' ?> style="--c:<?= $x['color'] ?>">
           <span class="d-item-img"><img src="<?= in_array($dk, ['transport', 'service-a-la-personne', 'beaute'], true) && is_file(__DIR__ . '/../public/assets/img/tr-' . $sk . '.jpg') ? '/assets/img/tr-' . $sk . '.jpg' : e(img($x['img'], 'w_200,h_200,c_fill,q_auto,f_auto')) ?>" alt="" decoding="async" width="60" height="60"></span>
           <span class="d-item-body">
-            <b><?= e($x['name']) ?></b>
-            <small><?= e($x['pitch']) ?></small>
+            <b><?= e($x['dname'] ?? $x['name']) ?></b>
+            <small><?= e($x['dpitch'] ?? $x['pitch']) ?></small>
           </span>
           <?php if ($__soon): ?><span class="d-item-btn d-soon-b"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Bientôt<br>disponible</span></span><?php else: ?><span class="d-item-btn">Choisir <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg></span><?php endif; ?>
         </<?= $__soon ? 'div' : 'a' ?>>
