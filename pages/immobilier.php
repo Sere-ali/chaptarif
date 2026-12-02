@@ -123,8 +123,9 @@ $catMap = [
 ];
 // Écran de sélection façon app, affiché uniquement sur mobile et seulement
 // tant qu'aucun filtre n'est actif (avant que la personne ait choisi une famille de biens).
-$meuble = !empty($_GET['meuble']);
-$bodyClass = (!isset($_GET['go']) && $cat === '' && $type === '' && $commune === '' && !$meuble) ? 'immo-m' : '';
+$meuble = ($_GET['meuble'] ?? '') === '1';
+$classique = ($_GET['meuble'] ?? '') === '0';
+$bodyClass = (!isset($_GET['go']) && $cat === '' && $type === '' && $commune === '' && !$meuble && !$classique) ? 'immo-m' : '';
 $tph = implode(',', array_fill(0, count(PROPERTY_TYPES), '?'));
 $sql = "SELECT * FROM properties WHERE active = 1 AND type IN ($tph)";
 $params = PROPERTY_TYPES;
@@ -180,7 +181,7 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
       {
           $adsTitle = ''; $adsEmptyMsg = 'Aucun logement disponible pour cette sélection pour le moment. Essayez une autre commune ou un autre type de logement.';
           $adsUniverse = 'immobilier'; $adsType = $type; $adsCommune = $commune; $adsDispo = $dispo;
-          $adsChambres = $nch; $adsPiscine = !empty($_GET['piscine']); $adsJardin = !empty($_GET['jardin']); $adsGarage = !empty($_GET['garage']); $adsMeuble = $meuble ? 'oui' : 'non';
+          $adsChambres = $nch; $adsPiscine = !empty($_GET['piscine']); $adsJardin = !empty($_GET['jardin']); $adsGarage = !empty($_GET['garage']); $adsMeuble = $meuble ? 'oui' : ($classique ? 'non' : '');
           if ($type === '') $adsTypes = $cat === 'maison' ? ['Villa', 'Duplex'] : ($cat === 'appart' ? array_values(array_diff(PROPERTY_TYPES, ['Villa', 'Duplex'])) : []);
           include __DIR__ . '/../views/provider_ads.php';
       } ?>
@@ -204,15 +205,15 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
     </div>
     <form class="il-search" method="get" action="/immobilier" novalidate>
       <input type="hidden" name="go" value="1">
-      <input type="hidden" name="meuble" value="1" disabled>
+      <input type="hidden" name="meuble" value="" disabled>
       <div class="il-fields">
       <label class="il-fld"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E7A3E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><input name="commune" list="immo-communes-l" placeholder="Choisir une commune ou un quartier" aria-label="Commune ou quartier" maxlength="60" autocomplete="off"></label>
       <datalist id="immo-communes-l"><?php foreach (communes() as $cm): ?><option value="<?= e($cm) ?>"><?php endforeach; ?></datalist>
-      <label class="il-fld"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E7A3E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input type="date" name="dispo" required aria-label="Date de disponibilité" min="<?= date('Y-m-d') ?>"><em>Date de disponibilité</em></label>
+      <label class="il-fld"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E7A3E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input type="date" name="dispo" aria-label="Date de disponibilité" min="<?= date('Y-m-d') ?>"><em>Date de disponibilité</em></label>
       </div>
-      <div class="il-modes" role="radiogroup" aria-label="Type de recherche">
-        <button type="button" class="il-mode il-on" data-mode="0" role="radio" aria-checked="true"><i class="il-chk"></i><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1E7A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6M9.5 11h1M13.5 11h1"/></svg><b>Appartement, Villa et Duplex</b></button>
-        <button type="button" class="il-mode" data-mode="1" role="radio" aria-checked="false"><i class="il-chk"></i><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1E7A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/><path d="M3 13a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v5H3z"/><path d="M6 18v2M18 18v2"/></svg><b>Meublé</b><small>(Appartement, villa, duplex)</small></button>
+      <div class="il-modes">
+        <button type="button" class="il-mode" data-mode="0"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1E7A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6M9.5 11h1M13.5 11h1"/></svg><b>Appartement, Villa et Duplex</b></button>
+        <button type="button" class="il-mode" data-mode="1"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1E7A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/><path d="M3 13a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v5H3z"/><path d="M6 18v2M18 18v2"/></svg><b>Meublé</b><small>(Appartement, villa, duplex)</small></button>
       </div>
       <button class="btn btn-primary btn-block btn-lg"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg> Trouver un logement</button>
     </form>
@@ -220,7 +221,7 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
       <div class="il-sheet-bg" data-close-sheet></div>
       <form class="il-sheet-box il-villa" method="get" action="/immobilier" role="dialog" aria-modal="true" aria-label="Affinez votre recherche">
         <input type="hidden" name="go" value="1">
-        <input type="hidden" name="meuble" value="1" disabled>
+        <input type="hidden" name="meuble" value="" disabled>
         <input type="hidden" name="chambres" value="">
         <img class="il-villa-img" src="/assets/img/immo-card-appart.jpg" alt="" width="958" height="306" data-sh-img>
         <div class="il-sheet-head">
@@ -253,8 +254,7 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
       var ex = f.querySelector('[data-extras]'), cat = f.querySelector('[data-sh-cat]'), chs = f.querySelectorAll('.il-ch'), oth = f.querySelector('[data-ch-other]');
       function setMode(m) {
         mode = m;
-        Array.prototype.forEach.call(modes, function (c) { var on = +c.dataset.mode === m; c.classList.toggle('il-on', on); c.setAttribute('aria-checked', on); });
-        main.elements.meuble.disabled = !m; f.elements.meuble.disabled = !m;
+        main.elements.meuble.value = m; main.elements.meuble.disabled = false; f.elements.meuble.value = m; f.elements.meuble.disabled = false;
         f.querySelector('[data-sh-sub]').textContent = m ? 'Logements meublés : appartement, villa ou duplex.' : 'Trouvez le logement qui vous convient.';
       }
       function setCat() {
@@ -278,6 +278,8 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
       sh.addEventListener('click', function (e) { if (e.target.closest('[data-close-sheet]')) sh.hidden = true; });
       f.addEventListener('submit', function () { main.elements.commune.value = f.elements.commune.value; main.elements.dispo.value = f.elements.dispo.value; });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') sh.hidden = true; });
+      var md = main.elements.dispo; md.addEventListener('input', function () { md.classList.toggle('has', !!md.value); }); md.addEventListener('change', function () { md.classList.toggle('has', !!md.value); });
+      f.addEventListener('submit', function () { md.classList.toggle('has', !!md.value); });
       setCat();
     })();
     </script>

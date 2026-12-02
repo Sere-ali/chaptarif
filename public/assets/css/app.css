@@ -1999,3 +1999,14 @@ body:has(.ps-tabs) { padding-bottom: 96px; }
 .il-fld input[type=date]:focus::-webkit-datetime-edit, .il-fld input[type=date]:focus::-webkit-datetime-edit-fields-wrapper { color: var(--ink); }
 .il-sheet-box .il-row > span { font-size: .88rem; }
 .il-sheet-box .il-row select { font-size: .8rem; }
+
+.il-mode.il-on { background: #fff; border-color: #E1E8EE; box-shadow: none; }
+.il-mode:active { background: #E4F6EC; border-color: #BFE6CF; }
+.il-fld input[type=date]:invalid { box-shadow: none; outline: none; }
+.il-fld input[type=date]:valid + em { display: block; }
+.il-fld input[type=date]:not(.has):not(:focus) { color: transparent; }
+.il-fld input[type=date]:not(.has):not(:focus)::-webkit-datetime-edit, .il-fld input[type=date]:not(.has):not(:focus)::-webkit-datetime-edit-fields-wrapper { color: transparent; }
+.il-fld input[type=date].has::-webkit-datetime-edit, .il-fld input[type=date].has::-webkit-datetime-edit-fields-wrapper { color: var(--ink); }
+.il-fld input[type=date].has + em, .il-fld input[type=date]:focus + em { display: none; }
+.il-fields .il-fld input:not([type=date]) { font-size: .84rem; padding-right: 22px; }
+.il-fields .il-fld input::placeholder { font-size: .84rem; }
