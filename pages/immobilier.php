@@ -213,11 +213,11 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
     </div>
     <form class="il-search" id="ilMain" method="get" action="/immobilier" novalidate>
       <input type="hidden" name="go" value="1">
-      <input type="hidden" name="meuble" value="0">
+      <input type="hidden" name="meuble" value="">
       <?php foreach (['cat', 'chambres', 'commune', 'dispo', 'checkin', 'checkout', 'pers'] as $hn): ?><input type="hidden" name="<?= $hn ?>" value=""><?php endforeach; ?>
       <?php foreach (['piscine', 'jardin', 'garage'] as $hn): ?><input type="hidden" name="<?= $hn ?>" value="" disabled><?php endforeach; ?>
       <div class="ilc-grid" role="radiogroup" aria-label="Type de location">
-        <button type="button" class="ilc ilc-on" data-mode="0" role="radio" aria-checked="true"><i class="ilc-chk"></i><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1E7A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6M9.5 11h1M13.5 11h1"/></svg><b>Location classique</b><small>Appartement, villa, duplex</small><img src="/assets/img/immo-card-classique.jpg" alt="" width="378" height="148" loading="lazy"></button>
+        <button type="button" class="ilc" data-mode="0" role="radio" aria-checked="false"><i class="ilc-chk"></i><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1E7A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6M9.5 11h1M13.5 11h1"/></svg><b>Location classique</b><small>Appartement, villa, duplex</small><img src="/assets/img/immo-card-classique.jpg" alt="" width="378" height="148" loading="lazy"></button>
         <button type="button" class="ilc" data-mode="1" role="radio" aria-checked="false"><i class="ilc-chk"></i><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#1E7A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/><path d="M3 13a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v5H3z"/><path d="M6 18v2M18 18v2"/></svg><b>Location meublée</b><small>Appartement, villa, duplex meublés</small><img src="/assets/img/immo-card-meuble.jpg" alt="" width="374" height="146" loading="lazy"></button>
       </div>
       <button class="btn btn-primary btn-block btn-lg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg> Trouver un logement</button>

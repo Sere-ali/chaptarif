@@ -2108,3 +2108,8 @@ body.ilm-open { overflow: hidden; }
 .ilm-step output { min-width: 28px; }
 .ilm-radios { gap: 6px; }
 .ilm-radios label { padding: 8px; gap: 6px; font-size: .84rem; }
+
+/* Accueil immobilier : bloc centré verticalement */
+.immo-land { display: flex; flex-direction: column; }
+.immo-land .il-banner { flex: none; }
+.immo-land .il-search { margin: auto 0 !important; transform: translateY(-4px); }
