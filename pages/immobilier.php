@@ -265,10 +265,6 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
           <div><h2>Location meublée</h2><p>Trouvez un logement meublé pour un court ou moyen séjour.</p><i class="il-ul"></i></div>
           <img src="/assets/img/immo-meuble-banner.jpg" alt="" width="375" height="246">
         </div>
-        <div class="ilm-tabs" role="tablist">
-          <button type="button" class="ilm-tab" role="tab" aria-selected="false" data-tab-classic><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Appartement, Villa et Duplex</span></button>
-          <button type="button" class="ilm-tab ilm-on" role="tab" aria-selected="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V8M21 18v-5a3 3 0 0 0-3-3H8v8M3 14h18M3 18h18"/><circle cx="6" cy="11" r="1.5"/></svg><span>Location meublée</span><i class="ilm-ok"></i></button>
-        </div>
         <div class="ilm-card"><div class="ilm-ct"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F3FB0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6M9.5 11h1M13.5 11h1"/></svg><b>Type de logement</b></div>
           <div class="ilm-radios">
             <label><input type="radio" name="cat" value="appart" checked><i></i><span>Appartement</span></label>
@@ -348,7 +344,6 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
         if (m) openMeuble(); else sh.hidden = false;
       }); });
       q(ml, '[data-close-meuble]').addEventListener('click', closeMeuble);
-      q(ml, '[data-tab-classic]').addEventListener('click', function () { closeMeuble(); setMode(0); sh.hidden = false; });
       sh.addEventListener('click', function (e) { if (e.target.closest('[data-close-sheet]')) sh.hidden = true; });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { sh.hidden = true; closeMeuble(); } });
     })();

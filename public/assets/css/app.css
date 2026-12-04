@@ -2083,3 +2083,28 @@ body.ilm-open { overflow: hidden; }
 .ilm-err { margin: 0; text-align: center; color: #B42318; font-weight: 600; }
 .ilm-go { background: #0F3FB0; color: #fff; border: 0; border-radius: 99px; min-height: 58px; font-weight: 800; font-size: 1.05rem; display: flex; justify-content: center; align-items: center; gap: 10px; cursor: pointer; box-shadow: 0 14px 24px -14px rgba(15, 63, 176, .8); }
 @media (max-width: 380px) { .ilc b { font-size: .95rem; } .ils-t { font-size: .78rem; } .ilm-tab { font-size: .78rem; padding: 8px; } }
+
+/* Location meublée : version compacte (maquette du 04/12) */
+.ilm-box { gap: 10px; }
+.ilm-ban { min-height: 142px; padding: 16px 14px; }
+.ilm-ban h2 { font-size: 1.5rem; white-space: nowrap; }
+.ilm-ban p { max-width: 10.5em; }
+.ilm-ban img { width: 52%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
+.ilm-card { padding: 10px 16px; border-radius: 18px; }
+.ilm-ct { margin-bottom: 8px; }
+.ilm-radios label { min-height: 44px; }
+.ilm-line { min-height: 62px; }
+.ilm-lt b { font-size: .98rem; white-space: nowrap; }
+.ilm-lt input { background: transparent; padding: 0; border-radius: 0; height: auto; }
+.ilm-cal { padding: 8px; box-sizing: content-box; border-radius: 50%; background: #F1F5FA; }
+@media (max-width: 380px) { .ilm-ban h2 { font-size: 1.35rem; } }
+.ilm-box > * { min-width: 0; }
+.ilm-ban h2 { white-space: normal; font-size: 1.4rem; }
+.ilm-ban > div { max-width: 62%; }
+.ilm-lt input[name=commune] { background: none !important; border: 0 !important; box-shadow: none !important; height: auto !important; min-height: 0 !important; padding: 0 !important; -webkit-appearance: none; appearance: none; }
+.ilm-lt input[name=commune]::-webkit-calendar-picker-indicator { display: none !important; }
+.ilm-line .ilm-lt b { white-space: normal; line-height: 1.15; }
+.ilm-step button { width: 36px; height: 38px; }
+.ilm-step output { min-width: 28px; }
+.ilm-radios { gap: 6px; }
+.ilm-radios label { padding: 8px; gap: 6px; font-size: .84rem; }
