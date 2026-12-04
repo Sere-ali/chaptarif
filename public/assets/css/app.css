@@ -2113,3 +2113,30 @@ body.ilm-open { overflow: hidden; }
 .immo-land { display: flex; flex-direction: column; }
 .immo-land .il-banner { flex: none; }
 .immo-land .il-search { margin: auto 0 !important; transform: translateY(-4px); }
+/* Accueil immobilier : répartition régulière (maquette du 04/12 soir) */
+.ilc > svg { width: 56px; height: 56px; padding: 11px; box-sizing: border-box; border-radius: 50%; background: #E7F5EC; }
+.ilc { border-color: #EEF2F6; box-shadow: 0 10px 26px -16px rgba(15, 27, 45, .45); }
+.il-banner { box-shadow: 0 18px 34px -20px rgba(13, 79, 168, .7); }
+@media (max-width: 899px) {
+  body.immo-m:not(.immo-ads) .immo-land { justify-content: space-evenly; padding-bottom: 96px; }
+  body.immo-m:not(.immo-ads) .immo-land .il-banner { height: clamp(150px, 25vh, 230px); margin: 0; }
+  body.immo-m:not(.immo-ads) .immo-land .il-banner > div { padding: 14px 0 14px 18px; }
+  body.immo-m:not(.immo-ads) .immo-land .il-banner h2 { font-size: clamp(1.3rem, 6vw, 1.7rem); }
+  body.immo-m:not(.immo-ads) .immo-land .il-search { margin: 0 !important; transform: none; }
+  body.immo-m:not(.immo-ads) .ilc-grid { margin: 0 0 18px; }
+}
+@media (max-width: 899px) {
+  body.immo-m:not(.immo-ads) .immo-land { min-height: calc(100dvh - 160px); box-sizing: border-box; }
+  body.immo-m:not(.immo-ads) .immo-land .il-banner > div { padding: 14px 47% 14px 18px; }
+}
+@media (max-width: 899px) and (max-height: 720px) {
+  body.immo-m:not(.immo-ads) .immo-land .il-banner { height: 120px; }
+  body.immo-m:not(.immo-ads) .ilc > svg { width: 44px; height: 44px; padding: 8px; }
+  body.immo-m:not(.immo-ads) .ilc { padding-top: 14px; }
+  body.immo-m:not(.immo-ads) .ilc img { height: 56px; }
+  body.immo-m:not(.immo-ads) .ilc-grid { margin-bottom: 10px; }
+  body.immo-m:not(.immo-ads) .immo-land { padding-bottom: 84px; }
+}
+@media (max-width: 899px) {
+  body.immo-m:not(.immo-ads) .immo-land { padding-bottom: 14px !important; }
+}
