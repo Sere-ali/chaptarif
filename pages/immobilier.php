@@ -252,7 +252,7 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
           <label class="il-row il-sw"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#148A63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9M12 12c0-4-3-7-8-7 0 4 3 7 8 7zM12 12c0-4 3-7 8-7 0 4-3 7-8 7z"/></svg><span>Jardin</span><input type="checkbox" data-s-x="jardin"><i></i></label>
           <label class="il-row il-sw"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#148A63" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M3 13l2-6h14l2 6v4H3zM7 17v2M17 17v2"/></svg><span>Garage</span><input type="checkbox" data-s-x="garage"><i></i></label>
         </div>
-        <button type="button" class="btn btn-primary btn-block btn-lg" data-sheet-ok><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg> OK</button>
+        <button type="button" class="btn btn-primary btn-block btn-lg" data-sheet-ok><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg> Rechercher</button>
       </div>
     </div>
 
@@ -320,6 +320,7 @@ view('layout/header', compact('title', 'desc', 'active', 'bodyClass'));
         ['piscine', 'jardin', 'garage'].forEach(function (k) { var on = q(sh, '[data-s-x="' + k + '"]').checked; e[k].disabled = !on; e[k].value = on ? '1' : ''; });
         e.checkin.value = ''; e.checkout.value = ''; e.pers.value = '';
         sh.hidden = true;
+        main.submit();
       });
       // --- page « Location meublée »
       var pers = 1, out = q(ml, '[data-pers-out]'), err = q(ml, '[data-ilm-err]');
