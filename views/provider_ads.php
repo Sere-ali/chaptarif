@@ -25,6 +25,8 @@ if ($adsChambres) $rows = array_values(array_filter($rows, function ($r) use ($a
     if (!$n) { $t = (string) ($a['type'] ?? ''); $n = $t === 'Studio' ? 1 : (int) $t; }
     return $n && ($adsChambres >= 5 ? $n >= $adsChambres : $n === $adsChambres);
 }));
+$adsPers = (int) ($adsPers ?? 0);
+if ($adsPers > 1) $rows = array_values(array_filter($rows, function ($r) use ($adsPers) { $c = (int) ((json_decode((string) $r['attrs'], true) ?: [])['personnes'] ?? 0); return !$c || $c >= $adsPers; }));
 if ($adsGarage) $rows = array_values(array_filter($rows, fn($r) => (json_decode((string) $r['attrs'], true)['garage'] ?? '') === 'Oui'));
 if ($adsMeuble === 'oui') $rows = array_values(array_filter($rows, fn($r) => (json_decode((string) $r['attrs'], true)['meuble'] ?? '') === 'Oui'));
 if ($adsMeuble === 'non') $rows = array_values(array_filter($rows, fn($r) => (json_decode((string) $r['attrs'], true)['meuble'] ?? '') !== 'Oui'));

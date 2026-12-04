@@ -2010,3 +2010,76 @@ body:has(.ps-tabs) { padding-bottom: 96px; }
 .il-fld input[type=date].has + em, .il-fld input[type=date]:focus + em { display: none; }
 .il-fields .il-fld input:not([type=date]) { font-size: .84rem; padding-right: 22px; }
 .il-fields .il-fld input::placeholder { font-size: .84rem; }
+
+/* ===== Immobilier (maquettes 04/12) : cartes Location classique / meublée, fenêtre classique, page meublée ===== */
+.il-banner h2 { font-size: 1.7rem; line-height: 1.12; }
+.il-ul { display: block; width: 128px; height: 7px; margin-top: 16px; border-radius: 99px; background: linear-gradient(90deg, #FFD21F, #F6B100); transform: rotate(-2deg); }
+.ilc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 22px; align-items: stretch; }
+.ilc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 22px 10px 10px; border: 1.5px solid #E1E8EE; border-radius: 22px; background: #fff; color: #0F1B2D; cursor: pointer; font: inherit; transition: background .2s, border-color .2s, box-shadow .2s; }
+.ilc b { font-size: 1.05rem; line-height: 1.15; margin-top: 4px; }
+.ilc small { font-size: .82rem; color: #5B6B7F; line-height: 1.25; }
+.ilc img { margin-top: auto; width: 100%; height: 84px; object-fit: cover; border-radius: 14px; padding-top: 0; }
+.ilc small + img { margin-top: 10px; }
+.ilc.ilc-on { background: #EAF7EF; border-color: #BFE6CF; box-shadow: 0 0 0 3px rgba(30, 122, 62, .1); }
+.ilc-chk { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #AEB9C5; background: #fff; box-sizing: border-box; }
+.ilc-on > .ilc-chk, .ils-t.on > .ilc-chk { background: #1E7A3E; border-color: #1E7A3E; }
+.ilc-on > .ilc-chk::after, .ils-t.on > .ilc-chk::after { content: ""; position: absolute; left: 7px; top: 2px; width: 6px; height: 12px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.il-sheet-box .ils-x { position: absolute; top: 12px; right: 12px; z-index: 3; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; color: #0F1B2D; font-size: 1.7rem; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(15, 27, 45, .25); }
+.il-sheet-box .il-row .il-chev { margin-left: auto; flex: none; }
+.il-sheet-box .il-row input[data-s-commune] { text-align: right; }
+.ils-pill { position: relative; margin-left: auto; display: flex; align-items: center; gap: 10px; border: 1.5px solid #D5DCE3; border-radius: 12px; padding: 10px 12px; background: #fff; min-width: 150px; justify-content: space-between; cursor: pointer; }
+.ils-pill em { font-style: normal; color: #5B6B7F; font-size: .85rem; }
+.ils-date.has .ils-pill em { color: #0F1B2D; font-weight: 700; }
+.ils-pill input[type=date] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; min-width: 0 !important; }
+.ils-type { flex-direction: column; align-items: stretch !important; gap: 10px; }
+.ils-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ils-t { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 88px; padding: 16px 4px 10px; border: 1.5px solid #D5DCE3; border-radius: 14px; background: #fff; font: inherit; font-weight: 700; font-size: .84rem; line-height: 1.15; color: #0F1B2D; cursor: pointer; text-align: center; }
+.ils-t .ilc-chk { top: 7px; right: 7px; width: 22px; height: 22px; }
+.ils-t.on > .ilc-chk::after { left: 5px; top: 1px; width: 5px; height: 10px; }
+.ils-t.on { border-color: #1E7A3E; background: #EAF7EF; }
+.il-chips5 { display: flex; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
+.il-chips5 .il-ch { flex: 1; min-width: 0; padding: 0; }
+.il-sheet-box [data-sheet-ok] { margin-top: 4px; }
+/* Page « Location meublée » */
+body.ilm-open { overflow: hidden; }
+.ilm { position: fixed; inset: 0; z-index: 400; background: #F4F7FB; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.ilm[hidden] { display: none; }
+.ilm-box { max-width: 560px; margin: 0 auto; padding: 0 16px 36px; display: grid; gap: 12px; box-sizing: border-box; }
+.ilm-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; padding: 14px 0 4px; }
+.ilm-top b { font-size: 1.45rem; font-weight: 800; }
+.ilm-back { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #E4EAF1; color: #0F1B2D; display: grid; place-items: center; cursor: pointer; }
+.ilm-ban { position: relative; display: flex; gap: 12px; align-items: flex-start; border-radius: 24px; overflow: hidden; background: linear-gradient(100deg, #0A3597, #1456C9 62%, #1B6AD6); color: #fff; min-height: 168px; padding: 18px 16px; }
+.ilm-ban > div, .ilm-bico { position: relative; z-index: 2; }
+.ilm-bico { flex: none; width: 56px; height: 56px; border-radius: 16px; background: #fff; display: grid; place-items: center; }
+.ilm-ban h2 { margin: 0 0 6px; font-size: 1.55rem; line-height: 1.1; font-weight: 800; color: #fff; }
+.ilm-ban p { margin: 0; max-width: 11.5em; font-size: .9rem; line-height: 1.3; }
+.ilm-ban img { position: absolute; right: 0; top: 0; width: 56%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%); mask-image: linear-gradient(90deg, transparent, #000 38%); z-index: 1; }
+.ilm-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #E4EAF1; border-radius: 22px; padding: 3px; gap: 3px; }
+.ilm-tab { display: flex; align-items: center; gap: 8px; min-height: 62px; padding: 8px 12px; border: 0; background: transparent; border-radius: 19px; font: inherit; font-weight: 700; font-size: .84rem; line-height: 1.2; color: #0F1B2D; text-align: left; cursor: pointer; }
+.ilm-tab svg { flex: none; }
+.ilm-tab.ilm-on { background: #0F3FB0; color: #fff; }
+.ilm-ok { margin-left: auto; flex: none; position: relative; width: 26px; height: 26px; border-radius: 50%; background: #fff; }
+.ilm-ok::after { content: ""; position: absolute; left: 9px; top: 4px; width: 6px; height: 12px; border: solid #0F3FB0; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.ilm-card { background: #fff; border: 1.5px solid #E1E8EE; border-radius: 20px; padding: 14px 16px; }
+.ilm-ct { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 1rem; }
+.ilm-radios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ilm-radios label { display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 8px 10px; border: 1.5px solid #D5DCE3; border-radius: 14px; font-weight: 600; font-size: .88rem; cursor: pointer; }
+.ilm-radios input { position: absolute; opacity: 0; pointer-events: none; }
+.ilm-radios i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #AEB9C5; box-sizing: border-box; }
+.ilm-radios label:has(input:checked) { border-color: #5B8CE6; background: #EDF3FF; }
+.ilm-radios input:checked + i { border-color: #0F3FB0; background: radial-gradient(#0F3FB0 0 45%, #fff 50%); }
+.ilm-radios input:focus-visible + i { outline: 3px solid #5B8CE6; outline-offset: 2px; }
+.ilm-line { display: flex; align-items: center; gap: 12px; position: relative; }
+.ilm-line > svg { flex: none; }
+.ilm-lt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ilm-lt b { font-size: .98rem; }
+.ilm-lt em, .ilm-lt input { font-style: normal; color: #5B6B7F; font-size: .9rem; border: 0; background: transparent; padding: 0; font-family: inherit; width: 100%; outline: none; text-overflow: ellipsis; }
+.ilm-date { cursor: pointer; }
+.ilm-date input[type=date] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ilm-date.has em { color: #0F1B2D; font-weight: 700; }
+.ilm-step { display: flex; align-items: center; border: 1.5px solid #D5DCE3; border-radius: 99px; overflow: hidden; background: #fff; }
+.ilm-step button { width: 44px; height: 42px; border: 0; background: #fff; color: #0F3FB0; font-size: 1.4rem; font-weight: 700; cursor: pointer; }
+.ilm-step output { min-width: 34px; text-align: center; font-weight: 800; }
+.ilm-err { margin: 0; text-align: center; color: #B42318; font-weight: 600; }
+.ilm-go { background: #0F3FB0; color: #fff; border: 0; border-radius: 99px; min-height: 58px; font-weight: 800; font-size: 1.05rem; display: flex; justify-content: center; align-items: center; gap: 10px; cursor: pointer; box-shadow: 0 14px 24px -14px rgba(15, 63, 176, .8); }
+@media (max-width: 380px) { .ilc b { font-size: .95rem; } .ils-t { font-size: .78rem; } .ilm-tab { font-size: .78rem; padding: 8px; } }

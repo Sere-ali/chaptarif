@@ -744,6 +744,7 @@ function listing_schema(string $universe): array
                 'jardin' => ['Jardin', 'select', ['Oui', 'Non']],
                 'garage' => ['Garage', 'select', ['Oui', 'Non']],
                 'meuble' => ['Logement meublé', 'select', ['Non', 'Oui']],
+                'personnes' => ['Nombre de personnes accueillies (meublé)', 'number', '2'],
                 'sdb' => ['Salles de bain / douches', 'number', '1'],
                 'surface' => ['Superficie (m²)', 'number', '60'],
                 'etage' => ['Étage', 'text', 'Ex. 3e étage / rez-de-chaussée'],
