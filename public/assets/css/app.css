@@ -2140,3 +2140,4 @@ body.ilm-open { overflow: hidden; }
 @media (max-width: 899px) {
   body.immo-m:not(.immo-ads) .immo-land { padding-bottom: 14px !important; }
 }
+.pc-row { grid-template-columns: 1fr; }

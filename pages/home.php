@@ -304,10 +304,6 @@ view('layout/header', compact('title', 'active', 'bodyClass'));
       </div>
       <div class="pc-row">
         <ul class="pc-ck"><li>Inscription gratuite<br>et simple</li><li>Gestion de vos réservations</li><li>Paiements sécurisés</li><li>Suivi de votre activité<br>sur l'application</li></ul>
-        <div class="pc-opt">
-          <div class="pc-oh"><span class="pc-oi"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 40V28M18 40V20M28 40V24M38 40V12M10 22l10-8 8 6 12-12M32 8h8v8"/></svg></span><div><h3>Option <span>Visibilité</span> Plus</h3><small>Donnez plus de visibilité à votre activité !</small></div><em>Facultatif</em></div>
-          <div class="pc-ob"><div class="pc-ph"><i>Recherche d'un prestataire</i><b>↑ Votre profil<br>en avant</b><u></u><u></u></div><div><p>Votre profil bénéficie d'un positionnement prioritaire dans les résultats de recherche de votre domaine.</p><strong>9.999 FCFA / mois</strong></div></div>
-        </div>
       </div>
       <a class="pc-btn" href="/devenir-prestataire">Devenir prestataire <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a>
     </div>
