@@ -2,3 +2,4 @@
 .env
 storage/*.sqlite*
 README.md
+finance
