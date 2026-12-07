@@ -239,3 +239,43 @@ function icon(string $n): string
     ];
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . ($p[$n] ?? '') . '"/></svg>';
 }
+
+
+// ---------------------------------------------------------------- validation et alertes par e-mail (pas de SMS)
+require_once __DIR__ . '/mail.php';
+
+/** Prévient les Super Admin par e-mail (action sensible). Silencieux si l'e-mail n'est pas configuré. */
+function notify_admins(string $subject, string $body): void
+{
+    if (!mail_configured()) return;
+    foreach (fall("SELECT email FROM fin_users WHERE role = 'superadmin' AND active = 1") as $u) send_mail($u['email'], '[ChapTarif Finance] ' . $subject, $body . "\n\nPersonne connectée : " . ($_SESSION['u']['name'] ?? '—') . "\nAdresse IP : " . ip() . "\nDate : " . now());
+}
+
+/**
+ * Confirmation par code envoyé par e-mail avant une opération sensible.
+ * Retourne true quand le code saisi est correct ; sinon affiche la page de saisie du code (et ne revient pas).
+ * Si l'e-mail n'est pas encore configuré, l'opération passe (le code TOTP de connexion reste obligatoire).
+ */
+function email_confirm(string $label): bool
+{
+    if (!mail_configured()) return true;
+    $ec = $_SESSION['ec'] ?? null; $err = '';
+    if (isset($_POST['_ec'])) {
+        if (!$ec || $ec['exp'] < time() || $ec['tries'] >= 5) { unset($_SESSION['ec']); $err = 'Code expiré. Un nouveau code vous a été envoyé.'; $ec = null; }
+        elseif (hash_equals($ec['h'], hash('sha256', preg_replace('/\D/', '', (string) $_POST['_ec']) . session_id()))) { unset($_SESSION['ec']); audit('validation.email_ok', $label); return true; }
+        else { $_SESSION['ec']['tries']++; $err = 'Code incorrect.'; audit('validation.email_echec', $label); }
+    }
+    if (!$ec) {
+        $code = (string) random_int(100000, 999999);
+        $_SESSION['ec'] = ['h' => hash('sha256', $code . session_id()), 'exp' => time() + 600, 'tries' => 0];
+        [$ok] = send_mail($_SESSION['u']['email'], 'Code de validation ChapTarif Finance', "Code de validation : $code\n\nOpération : $label\nValable 10 minutes. Si vous n'êtes pas à l'origine de cette demande, ne communiquez ce code à personne et prévenez l'administrateur.");
+        if (!$ok) { $_SESSION['msg'] = 'Impossible d’envoyer le code par e-mail. Opération non effectuée.'; redirect($_SERVER['REQUEST_URI']); }
+    }
+    $post = $_POST; unset($post['_ec']);
+    ob_start(); ?>
+<div class="card" style="max-width:460px;margin:30px auto"><h2>Confirmer par e-mail</h2><p class="muted">Opération : <b><?= e($label) ?></b><br>Un code à 6 chiffres vient d’être envoyé à <b><?= e($_SESSION['u']['email']) ?></b>.</p>
+<?php if ($err): ?><p class="al"><?= e($err) ?></p><?php endif ?>
+<form method="post" class="fm"><?php foreach ($post as $k => $v): if (is_array($v)) continue; ?><input type="hidden" name="<?= e($k) ?>" value="<?= e($v) ?>"><?php endforeach ?>
+<label>Code reçu par e-mail<input name="_ec" inputmode="numeric" maxlength="7" required autofocus autocomplete="one-time-code"></label><div><button class="btn">Confirmer</button> <a class="btn o" href="<?= e(strtok($_SERVER['REQUEST_URI'], '?')) ?>">Annuler</a></div></form></div>
+<?php finish('Confirmation');
+}

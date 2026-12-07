@@ -2,6 +2,7 @@
 $subtitle = 'Comptes, rôles et journal de sécurité'; $me = $_SESSION['u'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $a = $_POST['a'] ?? '';
+    email_confirm('Gestion des comptes (' . ['add' => 'ajout', 'role' => 'changement de rôle', 'toggle' => 'activation/désactivation', 'reset2fa' => 'réinitialisation du code', 'resetpw' => 'réinitialisation du mot de passe'][$a] . ')');
     if ($a === 'add') {
         $em = strtolower(trim((string) ($_POST['email'] ?? ''))); $nm = trim((string) ($_POST['name'] ?? '')); $ro = (string) ($_POST['role'] ?? '');
         if (!filter_var($em, FILTER_VALIDATE_EMAIL) || $nm === '' || !isset(ROLES[$ro])) $_SESSION['msg'] = 'Informations incomplètes.';
@@ -20,6 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($a === 'resetpw') { $tmp = bin2hex(random_bytes(5)) . 'Aa#' . random_int(10, 99); fq('UPDATE fin_users SET pass_hash = ?, must_change = 1, failed = 0, locked_until = NULL WHERE id = ?', [password_hash($tmp, PASSWORD_ARGON2ID), $id]); audit('compte.mot_de_passe_reinitialise', $u['email']); $_SESSION['tmp'] = [$u['email'], $tmp]; }
         } elseif ($u) $_SESSION['msg'] = 'Vous ne pouvez pas modifier votre propre compte ici.';
     }
+    notify_admins('Modification des comptes', 'Action : ' . $a);
     redirect('/parametres');
 }
 $msg = $_SESSION['msg'] ?? ''; unset($_SESSION['msg']); $tmp = $_SESSION['tmp'] ?? null; unset($_SESSION['tmp']);

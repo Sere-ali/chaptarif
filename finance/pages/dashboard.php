@@ -18,6 +18,7 @@ ob_start(); ?>
 <div class="kpis">
   <div class="kpi k1"><span class="ic"><?= icon('db') ?></span><div><strong>Volume des prestations</strong><small>Base de calcul des commissions</small><b><?= money($k['volume']) ?></b></div></div>
   <div class="kpi k2"><span class="ic"><?= icon('pct') ?></span><div><strong>Commissions ChapTarif</strong><small>Sur <?= $k['n'] ?> réservation(s) payée(s)</small><b><?= money($k['commission']) ?></b></div></div>
+  <div class="kpi k5"><span class="ic"><?= icon('gear') ?></span><div><strong>Frais de gestion</strong><small>Frais de service payés par les clients</small><b><?= money($k['frais']) ?></b></div></div>
   <div class="kpi k3"><span class="ic"><?= icon('shield') ?></span><div><strong>Garantie Dommage</strong><small>Ménage &amp; Pressing</small><b><?= money($k['garantie']) ?></b></div></div>
   <div class="kpi k4"><span class="ic"><?= icon('undo') ?></span><div><strong>Remboursements / Annulations</strong><small>&nbsp;</small><b><?= money($k['refunds']) ?></b></div></div>
 </div>

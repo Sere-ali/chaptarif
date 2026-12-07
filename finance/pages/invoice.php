@@ -8,7 +8,8 @@ ob_start(); ?>
 <h2 style="margin:18px 0 4px">Facture <?= e($b['ref']) ?></h2><p class="muted">Date de paiement : <?= e(substr((string) $b['paid_at'], 0, 10)) ?></p>
 <p><b>Client :</b> <?= e($b['cname']) ?> <?= e($b['cemail']) ?><br><b>Prestataire :</b> <?= e($b['pname']) ?></p>
 <table class="tbl"><tbody><tr><td><?= e($b['title']) ?></td><td class="n"><?= money($b['amount']) ?></td></tr>
-<tr><td>Frais de service<?= $g ? ' (dont Garantie Dommage ' . money($g) . ')' : '' ?></td><td class="n"><?= money($b['service_fee']) ?></td></tr></tbody><tfoot><tr><td>Total payé</td><td class="n"><?= money($b['total']) ?></td></tr></tfoot></table>
+<tr><td>Frais de gestion</td><td class="n"><?= money(frais_of($b)) ?></td></tr>
+<?php if ($g): ?><tr><td>Garantie Dommage</td><td class="n"><?= money($g) ?></td></tr><?php endif ?></tbody><tfoot><tr><td>Total payé</td><td class="n"><?= money($b['total']) ?></td></tr></tfoot></table>
 <p class="muted">Paiement par <?= e($b['payment_method']) ?> · Réf. <?= e($b['payment_ref']) ?></p>
 <p class="noprint"><button class="btn" onclick="print()">Imprimer</button></p></div>
 <?php finish('Facture ' . $b['ref']);

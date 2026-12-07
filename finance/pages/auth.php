@@ -88,7 +88,9 @@ function auth_step2(): never
             session_regenerate_id(true);
             $_SESSION = ['ok' => 1, 'last' => time(), 'csrf' => bin2hex(random_bytes(24)), 'u' => ['id' => (int) $u['id'], 'email' => $u['email'], 'name' => $u['name'], 'role' => $u['role']]];
             fq('UPDATE fin_users SET last_login = ? WHERE id = ?', [now(), $u['id']]);
+            $lastIp = fval("SELECT ip FROM fin_audit WHERE action = 'login.ok' AND user_id = ? ORDER BY id DESC LIMIT 1", [$u['id']]);
             audit('login.ok', $u['email'] . ' · ' . ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+            if ($lastIp && $lastIp !== ip()) notify_admins('Connexion depuis une nouvelle adresse', 'Compte : ' . $u['email']);
             redirect(can('dash') ? '/' : '/reservations');
         }
         audit('login.code_incorrect', $u['email'], $u);

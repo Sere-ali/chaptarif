@@ -11,14 +11,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             fq('INSERT INTO fin_expenses (spent_on, label, category, amount, status, created_by, approved_by, created_at, decided_at) VALUES (?,?,?,?,?,?,?,?,?)',
                 [$d, $lab, trim((string) ($_POST['category'] ?? '')), $amt, $status, $me['id'], null, now(), $status === 'VALIDEE' ? now() : null]);
             audit('depense.creee', "$lab · $amt FCFA · $status");
+            if ($status === 'EN_ATTENTE') notify_admins('Dépense à valider', "$lab — " . money($amt));
             $_SESSION['msg'] = $status === 'EN_ATTENTE' ? 'Dépense enregistrée : elle doit être validée par une deuxième personne.' : 'Dépense enregistrée.';
         }
     } elseif (in_array($a, ['ok', 'no'], true) && can('expenses_approve')) {
         $ex = fone('SELECT * FROM fin_expenses WHERE id = ? AND status = ?', [(int) $_POST['id'], 'EN_ATTENTE']);
         if ($ex && (int) $ex['created_by'] === (int) $me['id']) $_SESSION['msg'] = 'Vous ne pouvez pas valider votre propre dépense : une autre personne doit le faire.';
         elseif ($ex) {
+            email_confirm(($a === 'ok' ? 'Validation' : 'Refus') . ' de la dépense « ' . $ex['label'] . ' » (' . money($ex['amount']) . ')');
             fq('UPDATE fin_expenses SET status = ?, approved_by = ?, decided_at = ? WHERE id = ?', [$a === 'ok' ? 'VALIDEE' : 'REFUSEE', $me['id'], now(), $ex['id']]);
             audit($a === 'ok' ? 'depense.validee' : 'depense.refusee', $ex['label'] . ' · ' . $ex['amount'] . ' FCFA');
+            notify_admins('Dépense ' . ($a === 'ok' ? 'validée' : 'refusée'), $ex['label'] . ' — ' . money($ex['amount']));
         }
     }
     redirect('/depenses?m=' . $per['m']);

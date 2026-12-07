@@ -44,17 +44,31 @@ function garantie_of(?string $details): int
     return is_array($d) ? (int) ($d['garantie_dommage_montant'] ?? 0) : 0;
 }
 
+/** Frais de gestion d'une réservation = frais de service payés par le client, hors Garantie Dommage. */
+function frais_of(array $b): int
+{
+    return max(0, (int) ($b['service_fee'] ?? 0) - garantie_of($b['details'] ?? null));
+}
+
+function frais_month(string $m): int
+{
+    $rows = sall("SELECT service_fee, details FROM bookings WHERE status IN " . PAID . " AND paid_at LIKE ?", [$m . '%']);
+    $t = 0; foreach ($rows as $r) $t += frais_of($r);
+    return $t;
+}
+
 function kpis(array $per): array
 {
     $r = [$per['from'], $per['to']];
-    $paid = sall("SELECT universe, amount, total, commission, details, provider_id, user_id FROM bookings WHERE status IN " . PAID . " AND paid_at BETWEEN ? AND ?", $r);
-    $k = ['volume' => 0, 'commission' => 0, 'garantie' => 0, 'clients' => [], 'prestataires' => [], 'groups' => [], 'n' => count($paid)];
+    $paid = sall("SELECT universe, amount, total, commission, service_fee, details, provider_id, user_id FROM bookings WHERE status IN " . PAID . " AND paid_at BETWEEN ? AND ?", $r);
+    $k = ['volume' => 0, 'commission' => 0, 'garantie' => 0, 'frais' => 0, 'clients' => [], 'prestataires' => [], 'groups' => [], 'n' => count($paid)];
     foreach (array_keys(GROUPS) as $g) $k['groups'][$g] = 0;
     $k['groups']['Autres services'] = 0;
     foreach ($paid as $b) {
         $k['volume'] += (int) $b['amount'];
         $k['commission'] += (int) $b['commission'];
         $k['garantie'] += garantie_of($b['details']);
+        $k['frais'] += frais_of($b);
         $k['clients'][$b['user_id']] = 1;
         if ($b['provider_id']) $k['prestataires'][$b['provider_id']] = 1;
         $k['groups'][group_of((string) $b['universe'])] += (int) $b['amount'];
