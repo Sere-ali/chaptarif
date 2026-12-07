@@ -54,7 +54,7 @@ $checks = [
     ['Comptes', 'Double authentification obligatoire pour les admins', !$no2fa, $no2fa ? count($no2fa) . ' admin(s) ne l\'ont pas encore activée' : ''],
     ['Comptes', 'Blocage après tentatives de connexion échouées', true],
     ['Comptes', 'Alerte en cas de connexion depuis un nouvel appareil', true],
-    ['Paiements', 'Paiement vérifié côté serveur auprès de PayDunya (jamais sur la seule base du navigateur)', $pm !== 'simulation', $pm === 'simulation' ? 'Mode simulation actif' : ''],
+    ['Paiements', 'Paiement vérifié côté serveur auprès de la passerelle (PayDunya / SasPay), jamais sur la seule base du navigateur)', $pm !== 'simulation', $pm === 'simulation' ? 'Mode simulation actif' : ''],
     ['Paiements', 'Webhooks signés et revérifiés · anti double paiement', true],
     ['Paiements', 'PIN / code OTP jamais stockés', true],
     ['Paiements', 'Rapprochement quotidien réservations ↔ grand livre ↔ sommes reçues', ($rc = json_decode((string) setting('reconcile_result', ''), true)) !== null && empty($rc['anomalies']), setting('reconcile_last') ? 'Dernier : ' . fmt_date((string) setting('reconcile_last'), true) . (!empty($rc['anomalies']) ? ' — ' . count($rc['anomalies']) . ' anomalie(s), voir Finances' : '') : 'Pas encore lancé (Finances › Rapprochement)'],
