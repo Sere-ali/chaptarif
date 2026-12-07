@@ -23,9 +23,12 @@ function login_path(): string { return '/' . trim(env('FIN_LOGIN_PATH', 'acces')
 function pg_pdo(string $url, bool $readonly): PDO
 {
     $p = parse_url($url);
+    if (empty($p['host']) || empty($p['path'])) { error_log('DATABASE_URL invalide'); http_response_code(503); exit('Service indisponible'); }
     $dsn = sprintf('pgsql:host=%s;port=%d;dbname=%s;sslmode=%s', $p['host'], $p['port'] ?? 5432, ltrim($p['path'], '/'), env('DB_SSLMODE', 'prefer'));
     if ($readonly) $dsn .= ";options='-c default_transaction_read_only=on'";
-    return new PDO($dsn, urldecode($p['user'] ?? ''), urldecode($p['pass'] ?? ''));
+    try {
+        return new PDO($dsn, urldecode($p['user'] ?? ''), urldecode($p['pass'] ?? ''));
+    } catch (Throwable $e) { error_log('connexion base : ' . $e->getMessage()); http_response_code(503); exit('Service indisponible'); }
 }
 
 function opts(PDO $pdo): PDO
