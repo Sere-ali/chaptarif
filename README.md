@@ -85,15 +85,10 @@ Par défaut `PAYMENT_MODE=simulation` : un écran de test remplace la passerelle
 
 Aucune clé API n'est nécessaire pour ce mode.
 
-### Option B — CinetPay (paiement automatique par API)
+### Option B — passerelle automatique (SebPay, à venir)
 
-1. Ouvrez un compte marchand **CinetPay** (couvre Wave, Orange Money, MTN, Moov en CI).
-2. Ajoutez `CINETPAY_APIKEY`, `CINETPAY_SITE_ID`, puis `PAYMENT_MODE=cinetpay`.
-3. Dans CinetPay, l'URL de notification est `https://VOTRE_DOMAINE/webhook/cinetpay` (déjà transmise automatiquement à chaque paiement).
-4. Faites un test réel à 100 F.
-
-Chaque paiement est **revérifié côté serveur** auprès de CinetPay avant de bloquer les fonds.
-Les reversements prestataires et remboursements passent en statut **A_VIRER / A_REMBOURSER** dans *Finances* : l'équipe effectue le transfert puis clique « Marquer payé ». Pour les automatiser, branchez l'API de transfert CinetPay / Wave Business dans `app/payment.php` → `payout_send()`.
+PayDunya, CinetPay et SasPay ont été retirés du site. La passerelle choisie est **SebPay** : son intégration sera ajoutée dans `app/payment.php` (création du paiement, vérification côté serveur, notification signée, rapprochement). D'ici là, utilisez le mode manuel.
+Les reversements prestataires et remboursements passent en statut **A_VIRER / A_REMBOURSER** dans *Finances* : l'équipe effectue le transfert puis clique « Marquer payé ».
 
 ## 4. Brancher les SMS (OTP)
 

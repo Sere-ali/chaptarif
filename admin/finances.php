@@ -3,7 +3,7 @@ $me = require_admin();
 scope_page([]);
 if (is_post() && ($_POST['action'] ?? '') === 'reconcile') {
     $r = reconcile_run();
-    audit('finances.rapprochement', '', ['anomalies' => count($r['anomalies']), 'verifies_paydunya' => $r['checked']]);
+    audit('finances.rapprochement', '', ['anomalies' => count($r['anomalies']), 'verifies_passerelle' => $r['checked']]);
     $r['anomalies'] ? flash('error', count($r['anomalies']) . ' anomalie(s) détectée(s) : voir le rapprochement.') : flash('success', 'Rapprochement OK : réservations, grand livre et paiements reçus concordent.');
     redirect('/admin/finances');
 }
@@ -71,9 +71,9 @@ view('admin/header', compact('page', 'nav'));
 <div class="panel rec-panel">
   <div class="panel-h"><h2>Rapprochement</h2>
     <form method="post"><?= csrf_field() ?><button class="btn btn-primary btn-sm" name="action" value="reconcile">Lancer le rapprochement</button></form></div>
-  <p class="muted small">Contrôle automatique chaque nuit : chaque réservation payée ↔ son encaissement au grand livre ↔ la somme réellement reçue chez PayDunya, ainsi que les reversements et remboursements (jamais en double).</p>
+  <p class="muted small">Contrôle automatique chaque nuit : chaque réservation payée ↔ son encaissement au grand livre ainsi que les reversements et remboursements (jamais en double).</p>
   <?php if (!$recAt): ?><p class="muted">Pas encore lancé.</p>
-  <?php elseif (empty($rec['anomalies'])): ?><p class="rec-ok">✓ Tout concorde — dernier contrôle le <?= fmt_date($recAt, true) ?><?= !empty($rec['checked']) ? ' · ' . (int) $rec['checked'] . ' paiement(s) revérifié(s) chez PayDunya' : '' ?>.</p>
+  <?php elseif (empty($rec['anomalies'])): ?><p class="rec-ok">✓ Tout concorde — dernier contrôle le <?= fmt_date($recAt, true) ?><?= !empty($rec['checked']) ? ' · ' . (int) $rec['checked'] . ' paiement(s) revérifié(s) auprès de la passerelle' : '' ?>.</p>
   <?php else: ?><p class="rec-ko">⚠ <?= count($rec['anomalies']) ?> anomalie(s) au contrôle du <?= fmt_date($recAt, true) ?> :</p>
     <ul class="rec-list"><?php foreach (array_slice($rec['anomalies'], 0, 30) as $a): ?><li><b class="mono"><?= e($a['ref']) ?></b> — <?= e($a['msg']) ?></li><?php endforeach; ?></ul>
   <?php endif; ?>

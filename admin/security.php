@@ -54,7 +54,7 @@ $checks = [
     ['Comptes', 'Double authentification obligatoire pour les admins', !$no2fa, $no2fa ? count($no2fa) . ' admin(s) ne l\'ont pas encore activée' : ''],
     ['Comptes', 'Blocage après tentatives de connexion échouées', true],
     ['Comptes', 'Alerte en cas de connexion depuis un nouvel appareil', true],
-    ['Paiements', 'Paiement vérifié côté serveur auprès de la passerelle (PayDunya / SasPay), jamais sur la seule base du navigateur)', $pm !== 'simulation', $pm === 'simulation' ? 'Mode simulation actif' : ''],
+    ['Paiements', 'Paiement confirmé par un administrateur (mode manuel), jamais sur la seule base du navigateur', $pm !== 'simulation', $pm === 'simulation' ? 'Mode simulation actif' : ''],
     ['Paiements', 'Webhooks signés et revérifiés · anti double paiement', true],
     ['Paiements', 'PIN / code OTP jamais stockés', true],
     ['Paiements', 'Rapprochement quotidien réservations ↔ grand livre ↔ sommes reçues', ($rc = json_decode((string) setting('reconcile_result', ''), true)) !== null && empty($rc['anomalies']), setting('reconcile_last') ? 'Dernier : ' . fmt_date((string) setting('reconcile_last'), true) . (!empty($rc['anomalies']) ? ' — ' . count($rc['anomalies']) . ' anomalie(s), voir Finances' : '') : 'Pas encore lancé (Finances › Rapprochement)'],
@@ -107,7 +107,7 @@ view('admin/header', compact('page', 'nav'));
       <ol class="sec-plan">
         <li><b>Isoler</b> : activer le mode maintenance (Paramètres), désactiver le compte admin suspect, réinitialiser sa 2FA.</li>
         <li><b>Analyser</b> : consulter les alertes ci-dessous et le Journal d'audit (qui, quoi, quand, adresse IP).</li>
-        <li><b>Corriger</b> : changer les mots de passe et les clés (PayDunya, Cloudinary, APP_KEY) dans Render, corriger la faille.</li>
+        <li><b>Corriger</b> : changer les mots de passe et les clés (passerelle de paiement, Cloudinary, APP_KEY) dans Render, corriger la faille.</li>
         <li><b>Restaurer</b> : repartir de la dernière sauvegarde saine si des données ont été modifiées.</li>
         <li><b>Communiquer</b> : prévenir les clients et prestataires concernés, et l'ARTCI en cas de fuite de données personnelles.</li>
       </ol>
