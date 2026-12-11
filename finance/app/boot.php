@@ -89,6 +89,27 @@ function migrate(PDO $db): void
         $st = $db->prepare('INSERT INTO fin_users (email, name, role, pass_hash, must_change, created_at) VALUES (?,?,?,?,1,?)');
         $st->execute([strtolower(env('FIN_ADMIN_EMAIL')), 'Super Admin', 'superadmin', password_hash(env('FIN_ADMIN_PASSWORD'), PASSWORD_ARGON2ID), now()]);
     }
+
+    // Secours « mot de passe oublié » : une seule fois par valeur de FIN_RESET_ADMIN (variable Render, à retirer ensuite).
+    // Remet le mot de passe du Super Admin à FIN_ADMIN_PASSWORD, débloque le compte et force le choix d'un nouveau mot de passe.
+    $tok = trim((string) env('FIN_RESET_ADMIN', ''));
+    $em = strtolower(trim((string) env('FIN_ADMIN_EMAIL', '')));
+    $pw = trim((string) env('FIN_ADMIN_PASSWORD', ''));
+    if ($tok !== '' && $em !== '' && $pw !== '') {
+        $done = $db->prepare('SELECT v FROM fin_settings WHERE k = ?'); $done->execute(['reset_admin_done']);
+        if ($done->fetchColumn() !== $tok) {
+            $hash = password_hash($pw, PASSWORD_ARGON2ID);
+            $up = $db->prepare("UPDATE fin_users SET pass_hash = ?, must_change = 1, failed = 0, locked_until = NULL, active = 1 WHERE email = ? AND role = 'superadmin'");
+            $up->execute([$hash, $em]);
+            if ($up->rowCount() === 0 && !(int) $db->query("SELECT COUNT(*) FROM fin_users WHERE email = " . $db->quote($em))->fetchColumn()) {
+                $db->prepare('INSERT INTO fin_users (email, name, role, pass_hash, must_change, created_at) VALUES (?,?,?,?,1,?)')
+                   ->execute([$em, 'Super Admin', 'superadmin', $hash, now()]);
+            }
+            $db->prepare('DELETE FROM fin_settings WHERE k = ?')->execute(['reset_admin_done']);
+            $db->prepare('INSERT INTO fin_settings (k, v) VALUES (?, ?)')->execute(['reset_admin_done', $tok]);
+            error_log('finance: mot de passe Super Admin réinitialisé (secours)');
+        }
+    }
 }
 
 function fq(string $sql, array $p = []): PDOStatement { $st = fin()->prepare($sql); $st->execute($p); return $st; }
