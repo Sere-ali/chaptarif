@@ -62,6 +62,8 @@ $routes = [
     '/devis-menage'         => 'pages/devis_menage.php',
     '/devis-maquillage'     => 'pages/devis_maquillage.php',
     '/mentions-legales'     => 'pages/legal.php',
+    '/conditions-generales' => 'pages/legal.php',
+    '/confidentialite'      => 'pages/legal.php',
     '/sante'                => 'pages/health.php',
 
     // Back-office

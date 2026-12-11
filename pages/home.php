@@ -39,7 +39,7 @@ view('layout/header', compact('title', 'active', 'bodyClass'));
   <div class="m-hero">
   <div class="container m-home-top">
     <a class="m-brand" href="/" aria-label="ChapTarif, accueil">
-      <img src="/assets/img/logo.svg" alt="" width="34" height="34">
+      <img src="/assets/img/logo.svg" alt="Logo ChapTarif" width="34" height="34">
       <span class="brand-txt"><span class="b1">Chap</span><span class="b2">Tarif</span></span>
     </a>
     <button class="lang-btn m-lang" type="button" data-lang-toggle aria-label="<?= ($_COOKIE['ct_lang'] ?? '') === 'en' ? 'Passer en français' : 'Switch to English' ?>"><?= ($_COOKIE['ct_lang'] ?? '') === 'en' ? 'EN' : 'FR' ?></button>
@@ -127,7 +127,7 @@ view('layout/header', compact('title', 'active', 'bodyClass'));
   <div class="m-overlay" data-drawer-close hidden></div>
   <aside class="m-drawer" id="m-drawer" aria-label="Menu" hidden>
     <div class="m-drawer-head">
-      <span class="m-brand"><img src="/assets/img/logo.svg" alt="" width="38" height="38"><span class="brand-txt"><span class="b1">Chap</span><span class="b2">Tarif</span></span></span>
+      <span class="m-brand"><img src="/assets/img/logo.svg" alt="Logo ChapTarif" width="38" height="38"><span class="brand-txt"><span class="b1">Chap</span><span class="b2">Tarif</span></span></span>
       <button type="button" class="m-drawer-x" aria-label="Fermer le menu" data-drawer-close><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <p class="m-install-help" data-install-help hidden></p>
@@ -143,6 +143,8 @@ view('layout/header', compact('title', 'active', 'bodyClass'));
       <a href="/chat">Chat service client</a>
       <a href="/contact">Contact &amp; aide</a>
       <a href="/mentions-legales">Mentions légales</a>
+      <a href="/conditions-generales">Conditions générales</a>
+      <a href="/confidentialite">Confidentialité</a>
     </nav>
   </aside>
   <script>
@@ -247,7 +249,7 @@ view('layout/header', compact('title', 'active', 'bodyClass'));
       <div class="phone">
         <div class="phone-notch"></div>
         <div class="phone-screen">
-          <div class="ps-head"><img src="/assets/img/logo.svg" width="26" alt=""> <b>ChapTarif</b> <span class="ps-loc"> Côte d'Ivoire</span></div>
+          <div class="ps-head"><img src="/assets/img/logo.svg" width="26" alt="Logo ChapTarif"> <b>ChapTarif</b> <span class="ps-loc"> Côte d'Ivoire</span></div>
           <div class="ps-label">Offres populaires du moment</div>
           <?php foreach ($popular as $po): ?>
             <div class="ps-row"><span><?= e($po['label']) ?><small><?= e($po['sub']) ?></small></span><b><?= $po['price'] ? 'Dès ' . fcfa($po['price']) : '—' ?></b></div>
@@ -292,7 +294,7 @@ view('layout/header', compact('title', 'active', 'bodyClass'));
 <section class="section">
   <div class="container">
     <div class="pc reveal">
-      <a class="pc-logo" href="/"><img src="/assets/img/logo.svg" width="46" height="46" alt=""><span class="brand-txt"><span class="b1">Chap</span><span class="b2">Tarif</span></span></a>
+      <a class="pc-logo" href="/"><img src="/assets/img/logo.svg" width="46" height="46" alt="Logo ChapTarif"><span class="brand-txt"><span class="b1">Chap</span><span class="b2">Tarif</span></span></a>
       <span class="pc-tag"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="15" width="36" height="25" rx="5"/><path d="M17 15v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4M6 26h36"/></svg>Espace Prestataires</span>
       <h2>Développez votre activité<br>avec <span class="b1">Chap</span><span class="b2">Tarif</span></h2>
       <p class="pc-sub">Gagnez en visibilité, recevez plus de réservations et développez votre clientèle dans votre domaine.</p>
@@ -357,13 +359,13 @@ view('layout/header', compact('title', 'active', 'bodyClass'));
             <li><b>Un support client à votre écoute</b></li>
           </ul>
         </div>
-        <div class="hw-phone" aria-hidden="true"><div><img src="/assets/img/logo.svg" width="46" height="46" alt=""><strong>ChapTarif</strong><p><span style="background:#E3F0FF">🚗</span><span style="background:#FFF1DF">🏠</span><span style="background:#EFE6FF">🧴</span><span style="background:#FFE6F0">🪷</span></p></div></div>
+        <div class="hw-phone" aria-hidden="true"><div><img src="/assets/img/logo.svg" width="46" height="46" alt="Logo ChapTarif"><strong>ChapTarif</strong><p><span style="background:#E3F0FF">🚗</span><span style="background:#FFF1DF">🏠</span><span style="background:#EFE6FF">🧴</span><span style="background:#FFE6F0">🪷</span></p></div></div>
       </div>
       <div class="hw-sec reveal">
         <h2><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5 8 11v11c0 10 7 17 16 21 9-4 16-11 16-21V11z"/><path d="m17 24 5 5 9-10"/></svg>Votre sécurité, notre priorité</h2>
         <div class="hw-sec3">
-          <div><span class="hw-ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="21" width="28" height="20" rx="4"/><path d="M16 21v-6a8 8 0 0 1 16 0v6M24 29v4"/></svg></span><b>Données<br>protégées</b><p>Vos informations sont chiffrées et confidentielles.</p></div>
-          <div><span class="hw-ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 36c-2-6-1-12 0-15 2-6 8-9 14-7 5 2 8 6 7 12M20 40c-2-4-3-9-2-14 1-4 5-6 8-4 3 1 4 4 3 8M26 42c-1-3-1-6 0-9"/></svg></span><b>Compte sécurisé<br>par empreinte</b><p>Une connexion simple, rapide et fiable.</p></div>
+          <div><span class="hw-ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="21" width="28" height="20" rx="4"/><path d="M16 21v-6a8 8 0 0 1 16 0v6M24 29v4"/></svg></span><b>Données<br>protégées</b><p>Connexion chiffrée (HTTPS), pièces d'identité en accès restreint.</p></div>
+          <div><span class="hw-ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 36c-2-6-1-12 0-15 2-6 8-9 14-7 5 2 8 6 7 12M20 40c-2-4-3-9-2-14 1-4 5-6 8-4 3 1 4 4 3 8M26 42c-1-3-1-6 0-9"/></svg></span><b>Compte sécurisé<br>par empreinte</b><p>Connectez-vous avec l'empreinte ou le code de verrouillage de votre téléphone.</p></div>
           <div><span class="hw-ic"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5 8 11v11c0 10 7 17 16 21 9-4 16-11 16-21V11z"/><path d="m17 24 5 5 9-10"/></svg></span><b>Paiement sécurisé<br>et encadré</b><p>La prestation est validée avant le versement au prestataire.</p></div>
         </div>
       </div>

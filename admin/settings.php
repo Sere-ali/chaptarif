@@ -19,12 +19,13 @@ $groups = [
     'Frais & abonnements (F CFA)' => ['dossier_fee' => 'Frais de dossier (automatique sur chaque réservation)', 'cars_service_fee' => 'Frais de service par billet de car', 'sponsor_price' => 'Abonnement « Recommandé » / mois'],
     'Garantie Dommage (option payante)' => ['garantie_dommage_pct' => 'Garantie ménage et pressing, en % du prix de la prestation', 'service_fee_menage_pct' => 'Frais de service ménage, en % du prix de la prestation'],
     'Support client' => ['support_phone' => 'Téléphone', 'support_email' => 'E-mail'],
+    'Informations légales (page « Mentions légales »)' => ['legal_name' => 'Raison sociale / nom de l’entreprise', 'legal_form' => 'Forme juridique (ex. SARL)', 'legal_address' => 'Adresse du siège', 'legal_rccm' => 'N° RCCM (quand disponible)', 'legal_ifu' => 'N° IFU / compte contribuable', 'legal_director' => 'Directeur de la publication', 'legal_artci' => 'N° de déclaration ARTCI (si obtenu)'],
     'Paiement manuel · numéros de réception Mobile Money' => [
         'pay_wave_number' => 'Numéro Wave', 'pay_orange_number' => 'Numéro Orange Money',
         'pay_mtn_number' => 'Numéro MTN MoMo', 'pay_moov_number' => 'Numéro Moov Money', 'pay_djamo_number' => 'Numéro Djamo',
     ],
 ];
-$textFields = ['support_phone', 'support_email', 'pay_wave_number', 'pay_orange_number', 'pay_mtn_number', 'pay_moov_number', 'pay_djamo_number'];
+$textFields = ['support_phone', 'support_email', 'legal_name', 'legal_form', 'legal_address', 'legal_rccm', 'legal_ifu', 'legal_director', 'legal_artci', 'pay_wave_number', 'pay_orange_number', 'pay_mtn_number', 'pay_moov_number', 'pay_djamo_number'];
 if (is_post()) {
     // Numéros de réception des paiements modifiés : double validation obligatoire.
     foreach (['pay_wave_number', 'pay_orange_number', 'pay_mtn_number', 'pay_moov_number', 'pay_djamo_number'] as $pk) {

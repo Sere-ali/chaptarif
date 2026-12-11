@@ -8,7 +8,7 @@ view('layout/header', compact('title'));
 ?>
 <section class="section auth-wrap">
   <div class="auth-card card sec-card">
-    <img src="/assets/img/logo.svg" width="48" alt="" class="auth-logo">
+    <img src="/assets/img/logo.svg" width="48" alt="Logo ChapTarif" class="auth-logo">
     <div class="sec-check"><svg viewBox="0 0 64 64" width="96" height="96"><circle cx="32" cy="32" r="30" fill="#22A858"/><path d="m18 33 9 9 19-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <h1 class="h2 center">Compte créé<br>avec succès !</h1>
     <p class="center muted">Votre compte ChapTarif est maintenant actif. Vous pouvez déjà utiliser la plateforme.</p>

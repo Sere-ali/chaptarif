@@ -95,7 +95,7 @@ view('layout/header', compact('title', 'active'));
                 </label>
               <?php endforeach; ?>
             </div>
-            <label class="check" data-after-sum><input type="checkbox" required form="payForm"> J'accepte les <a href="/mentions-legales" target="_blank">conditions générales</a> et le paiement sous séquestre.</label>
+            <label class="check" data-after-sum><input type="checkbox" required form="payForm"> J'accepte les <a href="/conditions-generales" target="_blank">conditions générales</a>, la <a href="/confidentialite" target="_blank">politique de confidentialité</a> et le paiement sous séquestre.</label>
             <button class="btn btn-primary btn-block btn-lg" form="payForm" data-after-sum>Payer <?= fcfa($q['total']) ?> en toute sécurité</button>
             <?php if (payment_mode() === 'simulation'): ?><p class="fine">Mode test actif : aucun débit réel ne sera effectué.</p><?php endif; ?>
           </form>

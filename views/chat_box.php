@@ -6,7 +6,7 @@ $emojis = ['😀','😂','🤣','😊','😍','😘','😉','😎','🙏','👍'
 <div class="wa" data-chat data-url="<?= e($url) ?>" data-last="<?= (int) $last ?>"<?= $trOn ? ' data-tr="1"' : '' ?>>
   <header class="wa-head">
     <a class="wa-back" href="<?= e($back) ?>" aria-label="Retour"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
-    <span class="wa-av"><?php if (!empty($avatar)): ?><?= e($avatar) ?><?php else: ?><img src="/assets/img/logo.svg" alt="" width="40" height="40"><?php endif; ?></span>
+    <span class="wa-av"><?php if (!empty($avatar)): ?><?= e($avatar) ?><?php else: ?><img src="/assets/img/logo.svg" alt="Logo ChapTarif" width="40" height="40"><?php endif; ?></span>
     <div class="wa-who"><?php if (!empty($name_href)): ?><a class="wa-who-link" href="<?= e($name_href) ?>" title="Voir le profil"><b><?= e($name) ?> ›</b></a><?php else: ?><b><?= e($name) ?></b><?php endif; ?><small><?= e($sub) ?></small></div>
     <?php if (!empty($headStatus)): ?><span class="wa-st wa-st-<?= e($headStatus) ?>" data-cv-head></span><?php endif; ?>
   </header>

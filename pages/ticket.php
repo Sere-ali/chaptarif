@@ -15,7 +15,7 @@ view('layout/header', compact('title'));
     <div class="ticket">
       <div class="tk-head">
         <div><small>E-BILLET OFFICIEL</small><b><?= e($d['company'] ?? '') ?> · <?= e($d['class'] ?? '') ?></b></div>
-        <img src="/assets/img/logo.svg" width="36" alt="">
+        <img src="/assets/img/logo.svg" width="36" alt="Logo ChapTarif">
       </div>
       <div class="tk-route">
         <div><small>Départ</small><b><?= e($d['from'] ?? '') ?></b><span><?= e($d['time'] ?? '') ?></span></div>

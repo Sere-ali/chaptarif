@@ -11,7 +11,7 @@ view('layout/header', compact('title'));
 ?>
 <section class="section auth-wrap">
   <div class="auth-card card sec-card">
-    <img src="/assets/img/logo.svg" width="48" alt="" class="auth-logo">
+    <img src="/assets/img/logo.svg" width="48" alt="Logo ChapTarif" class="auth-logo">
     <h1 class="h2 center">Clé de sécurité ChapTarif <small style="display:block;font-weight:700">(Passkey)</small></h1>
     <div class="sec-hero"><svg width="84" height="84" viewBox="0 0 24 24" fill="#6D4BD8"><path d="M12 2 4 5.5v5.7c0 5 3.4 8.8 8 10.3 4.6-1.5 8-5.3 8-10.3V5.5z"/><rect x="9" y="10.5" width="6" height="5" rx="1" fill="#fff"/><path d="M10 10.5V9a2 2 0 0 1 4 0v1.5" fill="none" stroke="#fff" stroke-width="1.4"/></svg></div>
     <?php if ($must): ?><div class="sec-box"><div><b>Dernière étape obligatoire</b><p>Pour la sécurité de la plateforme, votre candidature n'est envoyée à notre équipe qu'après l'enregistrement de votre empreinte.</p></div></div><?php endif; ?>

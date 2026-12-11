@@ -2,6 +2,7 @@
 <?php if (!empty($providerMode)): ?>
 <footer class="footer ps-foot"><div class="container footer-bottom"><span>© <?= date('Y') ?> ChapTarif · Espace prestataire</span><span>Besoin d'aide ? <a href="/chat?pro=1"> Chat avec l'équipe</a></span></div></footer>
 <?php else: ?>
+<footer class="legal-foot"><nav aria-label="Informations légales"><a href="/mentions-legales">Mentions légales</a><a href="/conditions-generales">Conditions générales</a><a href="/confidentialite">Confidentialité</a><a href="/contact">Contact</a></nav><span>© <?= date('Y') ?> ChapTarif</span></footer>
 
 
 <?php $__cu = current_user(); $chatBadge = $__cu ? (int) val("SELECT COUNT(*) FROM chat_messages WHERE user_id = ? AND sender = 'admin' AND read_by_user = 0", [$__cu['id']]) : 0; ?>

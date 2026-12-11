@@ -13,7 +13,7 @@ $__en = ($_COOKIE['ct_lang'] ?? '') === 'en';
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf" content="<?= e(csrf_token()) ?>">
 <script>(function(h){try{var sw=screen&&screen.width?screen.width:0;if(sw&&sw<700&&window.innerWidth>900)h.className+=' force-mobile';}catch(e){}})(document.documentElement);</script>
-<title><?= e($title === 'ChapTarif' ? 'ChapTarif : comparez, réservez et payez en toute sécurité' : $title . ' · ChapTarif') ?></title>
+<title><?= e($title === 'ChapTarif' ? 'ChapTarif : comparez, réservez et payez en toute sécurité' : (str_contains($title, 'ChapTarif') ? $title : $title . ' · ChapTarif')) ?></title>
 <meta name="description" content="<?= e($desc) ?>">
 <?php if (($active ?? '') === 'home' || ($_SERVER['REQUEST_URI'] ?? '') === '/contact'): $__org = ['@context' => 'https://schema.org', '@type' => 'Organization', 'name' => 'ChapTarif', 'url' => 'https://chaptarif.com', 'logo' => 'https://chaptarif.com/assets/img/logo.svg',
   'address' => ['@type' => 'PostalAddress', 'addressLocality' => 'Abidjan', 'addressCountry' => 'CI']];
@@ -25,7 +25,7 @@ $__en = ($_COOKIE['ct_lang'] ?? '') === 'en';
 <?php endif; ?>
 <?php if (!empty($noindex)): ?><meta name="robots" content="noindex, nofollow, noarchive"><?php endif; ?>
 <meta name="theme-color" content="#2E7D5B">
-<meta property="og:title" content="<?= e($title) ?> · ChapTarif">
+<meta property="og:title" content="<?= e($title === 'ChapTarif' ? 'ChapTarif : comparez, réservez et payez en toute sécurité' : (str_contains($title, 'ChapTarif') ? $title : $title . ' · ChapTarif')) ?>">
 <meta property="og:description" content="<?= e($desc) ?>">
 <meta property="og:image" content="<?= e(img('hero-abidjan', 'w_1200,h_630,c_fill,q_auto,f_jpg')) ?>">
 <meta property="og:type" content="website">
@@ -36,7 +36,7 @@ $__en = ($_COOKIE['ct_lang'] ?? '') === 'en';
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://res.cloudinary.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'"><noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="/assets/css/app.css?v=179">
+<link rel="stylesheet" href="/assets/css/app.css?v=180">
 <link rel="stylesheet" href="/assets/css/polish.css?v=9">
 <link rel="stylesheet" href="/assets/css/motion.css?v=2">
 <link rel="stylesheet" href="/assets/css/forms.css?v=15">
@@ -53,7 +53,7 @@ $__en = ($_COOKIE['ct_lang'] ?? '') === 'en';
 <header class="topbar ps-bar" id="top">
   <div class="container topbar-in">
     <a class="brand" href="/espace-prestataire" aria-label="Mon espace prestataire">
-      <img src="/assets/img/logo.svg" alt="" width="40" height="40">
+      <img src="/assets/img/logo.svg" alt="Logo ChapTarif" width="40" height="40">
       <span class="brand-txt"><span class="b1">Chap</span><span class="b2">Tarif</span></span><span class="ps-tag">Espace prestataire</span>
     </a>
     <?php $__pu = current_user(); $__pn = $__pu ? (int) val("SELECT COUNT(*) FROM chat_messages WHERE user_id = ? AND sender = 'admin' AND read_by_user = 0", [$__pu['id']]) : 0; ?>
@@ -67,16 +67,16 @@ $__en = ($_COOKIE['ct_lang'] ?? '') === 'en';
 <header class="topbar" id="top">
   <div class="container topbar-in">
     <a class="brand" href="/" aria-label="ChapTarif, accueil">
-      <img src="/assets/img/logo.svg" alt="" width="40" height="40">
+      <img src="/assets/img/logo.svg" alt="Logo ChapTarif" width="40" height="40">
       <span class="brand-txt"><span class="b1">Chap</span><span class="b2">Tarif</span></span>
     </a>
     <nav class="nav" aria-label="Navigation principale">
       <div class="nav-drop">
         <button class="nav-link" aria-haspopup="true" aria-expanded="false">Services <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
         <div class="drop">
-          <?php $lastGroup = null; foreach ($U as $k => $x): if (($x['group'] ?? '') !== $lastGroup): $lastGroup = $x['group'] ?? ''; ?>
-            <span class="drop-group"><?= e($lastGroup) ?></span>
-          <?php endif; ?>
+          <?php $lastGroup = null; $__gc = array_count_values(array_map(fn($y) => $y['group'] ?? '', $U)); foreach ($U as $k => $x): $__g = $x['group'] ?? ''; if ($__g !== $lastGroup): $lastGroup = $__g; if (($__gc[$__g] ?? 0) > 1): ?>
+            <span class="drop-group"><?= e($__g) ?></span>
+          <?php endif; endif; ?>
             <a href="<?= $x['url'] ?>" class="drop-item" style="--c:<?= $x['color'] ?>;--bg:<?= $x['bg'] ?>">
               <span class="drop-ico"><?= $x['emoji'] ?></span>
               <span><strong><?= e($x['name']) ?></strong><small><?= e($x['sub']) ?></small></span>

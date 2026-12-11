@@ -156,7 +156,7 @@ view('layout/header', compact('title'));
 ?>
 <section class="section auth-wrap">
   <div class="auth-card card">
-    <img src="/assets/img/logo.svg" width="56" alt="" class="auth-logo">
+    <img src="/assets/img/logo.svg" width="56" alt="Logo ChapTarif" class="auth-logo">
     <?php if ($mode !== 'reset' && !$pkStep): ?>
     <div class="auth-tabs" style="display:flex;gap:6px;background:#EEF3F8;border-radius:999px;padding:4px;margin:0 0 18px">
       <a href="<?= e($qs()) ?>" class="btn btn-sm <?= $mode === 'login' ? 'btn-primary' : 'btn-ghost' ?>" style="flex:1;text-align:center">Se connecter</a>
@@ -229,7 +229,7 @@ view('layout/header', compact('title'));
       <p class="center mt"><a class="btn btn-soft" href="/contact">Contacter le support</a></p>
       <p class="center mt"><a href="<?= e($qs()) ?>">Retour à la connexion</a></p>
     <?php endif; ?>
-    <p class="fine center">En continuant, vous acceptez nos <a href="/mentions-legales">conditions générales</a>.</p>
+    <p class="fine center">En continuant, vous acceptez nos <a href="/conditions-generales">conditions générales</a> et notre <a href="/confidentialite">politique de confidentialité</a>.</p>
   </div>
 </section>
 <?php view('layout/footer');
