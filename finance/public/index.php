@@ -5,15 +5,18 @@ require dirname(__DIR__) . '/app/data.php';
 
 // Liste blanche d'adresses IP (optionnelle) : toute autre adresse reçoit une page « introuvable ».
 $allow = array_filter(array_map('trim', explode(',', (string) env('FIN_ALLOWED_IPS', ''))));
-if ($allow && !in_array(ip(), $allow, true)) not_found();
+if ($allow && !in_array(ip_trusted(), $allow, true)) not_found();
 
 security_headers();
 start_session();
-csrf_check();
 
 $path = rtrim(strtok($_SERVER['REQUEST_URI'] ?? '/', '?') ?: '/', '/') ?: '/';
 $ok = !empty($_SESSION['ok']);
 $login = login_path();
+
+// Sans connexion : seules l'adresse secrète et les étapes de connexion existent (tout le reste = 404, même en POST).
+if (!$ok && $path !== $login && !($path === '/deconnexion' || (!empty($_SESSION['pre']) && in_array($path, ['/verification', '/mot-de-passe'], true)))) not_found();
+csrf_check();
 
 // --- pages publiques (avant connexion complète) : seule l'adresse secrète existe
 if ($path === $login) { require ROOT . '/pages/auth.php'; auth_login(); }

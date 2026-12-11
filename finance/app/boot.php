@@ -7,6 +7,9 @@ declare(strict_types=1);
 
 define('ROOT', dirname(__DIR__));
 
+// Toute erreur inattendue (ex. paramètre piégé) : page neutre, rien n'est affiché, détail dans le journal du serveur.
+set_exception_handler(function (Throwable $e) { error_log('finance: ' . $e->getMessage() . ' @' . basename($e->getFile()) . ':' . $e->getLine()); if (!headers_sent()) http_response_code(400); echo 'Requête invalide.'; exit; });
+
 function env(string $k, ?string $d = null): ?string
 {
     $v = getenv($k);
@@ -17,6 +20,10 @@ function e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES | ENT_S
 function now(): string { return date('Y-m-d H:i:s'); }
 function money($n): string { return number_format((float) $n, 0, ',', "\u{202F}") . ' FCFA'; }
 function ip(): string { $x = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''; return $x !== '' ? trim(explode(',', $x)[0]) : ($_SERVER['REMOTE_ADDR'] ?? ''); }
+/** Adresse vue par le dernier relais (non falsifiable par le visiteur, contrairement au début de X-Forwarded-For). Sert à la liste blanche d'adresses. */
+function ip_trusted(): string { $x = (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''); if ($x === '') return (string) ($_SERVER['REMOTE_ADDR'] ?? ''); $l = array_map('trim', explode(',', $x)); return (string) end($l); }
+/** Valeur de tableau « piégée » (a[]=1) : on la ramène à du texte pour ne jamais provoquer d'erreur. */
+function csv_cell($v): string { $v = (string) ($v ?? ''); return ($v !== '' && strpbrk($v[0], "=+-@\t\r") !== false && !is_numeric($v)) ? "'" . $v : $v; }
 function login_path(): string { return '/' . trim(env('FIN_LOGIN_PATH', 'acces'), '/'); }
 
 // ---------------------------------------------------------------- bases de données
@@ -152,7 +159,7 @@ function csrf(): string { return $_SESSION['csrf'] ??= bin2hex(random_bytes(24))
 function csrf_field(): string { return '<input type="hidden" name="_t" value="' . e(csrf()) . '">'; }
 function csrf_check(): void
 {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && !hash_equals($_SESSION['csrf'] ?? '', (string) ($_POST['_t'] ?? ''))) { http_response_code(400); exit('Requête invalide. Rechargez la page.'); }
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && (empty($_SESSION['csrf']) || !hash_equals((string) $_SESSION['csrf'], (string) ($_POST['_t'] ?? '')))) { http_response_code(400); exit('Requête invalide. Rechargez la page.'); }
 }
 
 function password_problems(string $p): array

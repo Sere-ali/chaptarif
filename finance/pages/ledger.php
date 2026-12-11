@@ -8,7 +8,7 @@ if (isset($_GET['csv'])) {
     header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="grand-livre-' . $per['m'] . '.csv"');
     $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF"); fputcsv($o, ['Date', 'Type', 'Réservation', 'Prestataire', 'Moyen', 'Statut', 'Référence', 'Montant'], ';');
     foreach (sall("SELECT t.*, b.ref AS bref, pr.name AS pname FROM transactions t LEFT JOIN bookings b ON b.id = t.booking_id LEFT JOIN providers pr ON pr.id = t.provider_id WHERE $w ORDER BY t.id", $p) as $r)
-        fputcsv($o, [$r['created_at'], $r['type'], $r['bref'], $r['pname'], $r['method'], $r['status'], $r['reference'], $r['amount']], ';');
+        fputcsv($o, array_map('csv_cell', [$r['created_at'], $r['type'], $r['bref'], $r['pname'], $r['method'], $r['status'], $r['reference'], $r['amount']]), ';');
     exit;
 }
 $sums = sall("SELECT t.type, COALESCE(SUM(t.amount),0) s FROM transactions t WHERE t.created_at BETWEEN ? AND ? GROUP BY t.type", [$per['from'], $per['to']]);
