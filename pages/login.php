@@ -28,7 +28,8 @@ if (is_post()) {
             redirect($errBack);
         }
         $user = $phone ? one("SELECT * FROM users WHERE phone = ? AND role = 'client' AND active = 1", [$phone]) : null;
-        if (!$user || empty($user['password_hash']) || !password_verify($pw, $user['password_hash'])) {
+        $okPw = password_verify($pw, !empty($user['password_hash']) ? $user['password_hash'] : '$2y$10$LgPM6OlBkD91HKxWgJ/0buBacDLsC/I1I6Ry1CcP.MgpFZV9RPPkW'); // durée identique si le numéro n'existe pas
+        if (!$user || empty($user['password_hash']) || !$okPw) {
             record_attempt($key);
             flash('error', 'Numéro ou mot de passe incorrect.');
             redirect($errBack);

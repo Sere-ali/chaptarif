@@ -80,9 +80,9 @@ function passenger_names_in(array $in, int $n): array
     return $names;
 }
 
-function valid_future_date(?string $d, int $maxDays = 180): bool
+function valid_future_date($d, int $maxDays = 180): bool
 {
-    if (!$d || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) return false;
+    if (!is_string($d) || !$d || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) return false;
     return $d >= date('Y-m-d') && $d <= date('Y-m-d', strtotime("+$maxDays days"));
 }
 

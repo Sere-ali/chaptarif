@@ -80,8 +80,10 @@ function files_upload(array $file, string $folder, bool $private, ?array $extraM
     if ($file['size'] > 8 * 1024 * 1024) return ['ok' => false, 'error' => 'Fichier trop lourd (8 Mo max).'];
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
     $allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf'];
+    // Dossiers publics (photos visibles sur le site) : images uniquement, jamais de PDF hébergé sur notre domaine.
+    if (!$private && !$extraMimes) $allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
     if ($extraMimes) $allowed = array_merge($allowed, $extraMimes);
-    if (!in_array($mime, $allowed, true)) return ['ok' => false, 'error' => $extraMimes ? 'Format de fichier non accepté.' : 'Format non accepté (JPG, PNG, WEBP, PDF).'];
+    if (!in_array($mime, $allowed, true)) return ['ok' => false, 'error' => $extraMimes ? 'Format de fichier non accepté.' : ($private ? 'Format non accepté (JPG, PNG, WEBP, PDF).' : 'Format non accepté (JPG, PNG, WEBP).')];
     if (!files_ready()) return ['ok' => false, 'error' => 'Stockage des fichiers non disponible (disque non configuré).'];
     $ext = files_ext($mime, (string) ($file['name'] ?? ''));
     $folder = trim(preg_replace('#[^a-z0-9_/\-]#i', '', $folder), '/');

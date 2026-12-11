@@ -8,7 +8,9 @@ if (is_post()) {
         redirect('/admin/login');
     }
     $u = one("SELECT * FROM users WHERE email = ? AND role IN ('admin','super_admin')", [$email]);
-    if (!$u || !password_verify($pass, (string) $u['password_hash'])) {
+    // Vérification factice si l'e-mail n'existe pas : même durée de réponse, on ne peut pas deviner quels e-mails sont administrateurs.
+    $okPw = password_verify($pass, $u ? (string) $u['password_hash'] : '$2y$10$LgPM6OlBkD91HKxWgJ/0buBacDLsC/I1I6Ry1CcP.MgpFZV9RPPkW');
+    if (!$u || !$okPw) {
         record_attempt('admin:' . $email);
         if (too_many_attempts('admin:' . $email, 5, 15)) security_event('admin.compte_bloque', 'critical', '5 mots de passe erronés pour ' . $email . ' — blocage 15 min');
         usleep(400000);
