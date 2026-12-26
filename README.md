@@ -85,41 +85,11 @@ Par défaut `PAYMENT_MODE=simulation` : un écran de test remplace la passerelle
 
 Aucune clé API n'est nécessaire pour ce mode.
 
-### Option B — passerelle automatique (SebPay, à venir)
+### Option B — SasPay (paiement automatique par API)
 
-PayDunya, CinetPay et SasPay ont été retirés du site. La passerelle choisie est **SebPay** : son intégration sera ajoutée dans `app/payment.php` (création du paiement, vérification côté serveur, notification signée, rapprochement). D'ici là, utilisez le mode manuel.
-Les reversements prestataires et remboursements passent en statut **A_VIRER / A_REMBOURSER** dans *Finances* : l'équipe effectue le transfert puis clique « Marquer payé ».
+1. Compte marchand **SasPay** (Wave, Orange Money, MTN MoMo, Moov, carte).
+2. Dans Render (service `chaptarif`) : `SASPAY_API_KEY` (`sk_test_…` pour les essais, `sk_live_…` pour l'argent réel) et `SASPAY_WEBHOOK_SECRET`.
+3. Dans SasPay, URL de notification : `https://VOTRE_DOMAINE/webhook/saspay` (signature HMAC-SHA256 vérifiée).
+4. Faire un essai en clé `sk_test_…`, puis passer `PAYMENT_MODE=saspay`. Sans clé, le site reste en paiement manuel.
 
-## 4. Brancher les SMS (OTP)
-
-Sans passerelle, avec `OTP_DEMO=1`, le code s'affiche à l'écran (tests uniquement).
-Pour la production : `SMS_API_URL` + `SMS_API_TOKEN` (POST JSON `{to, from, message}` — Orange SMS API, Infobip, Twilio… via un petit adaptateur), puis `OTP_DEMO=0`.
-
----
-
-## 5. Développement local
-```bash
-cp .env.example .env        # APP_ENV=local, SQLite automatique
-php -S localhost:8000 -t public router.php
-```
-Super Admin par défaut en local (si `SUPERADMIN_*` non définis) : `superadmin@chaptarif.ci` / `ChapTarif@2026` — changement obligatoire à la 1re connexion.
-
-## 6. Arborescence
-```
-app/        cœur : bdd, auth, tarification, séquestre, paiement, Cloudinary, SMS
-pages/      pages publiques
-admin/      back-office (Admin / Super Admin)
-views/      gabarits (en-tête, pied de page)
-public/     seul dossier exposé : index.php (routeur), CSS, JS, images, PWA
-docker/     configuration Apache/PHP pour Render
-render.yaml blueprint Render · Dockerfile
-```
-
-## 7. Images
-Les visuels du site sont hébergés sur Cloudinary (cloud `epxlbn9z`, dossier `chaptarif/`). Les photos ajoutées depuis le back-office (prestataires, logements) sont envoyées dans `chaptarif/prestataires` et `chaptarif/immobilier` ; les pièces d'identité dans `chaptarif/kyc` en accès **authentifié** (non publiques).
-
-Note légale : complétez `/mentions-legales` (raison sociale, RCCM, etc.) avant l'ouverture au public.
-
-## Tests automatiques
-
-`BASE=http://localhost:8000 node tests/smoke.mjs` vérifie (téléphone + ordinateur) que les pages publiques s'affichent sans erreur ni débordement, et que les protections de sécurité répondent (fichiers internes, admin, paiement, jetons CSRF, en-têtes).
+Chaque paiement est **revérifié côté serveur** auprès de SasPay avant de bloquer les fonds. Les reversements prestataires et remboursements passent en statut **A_VIRER / A_REMBOURSER** dans *Finances* : l'équipe effectue le transfert puis clique « Marquer payé ».

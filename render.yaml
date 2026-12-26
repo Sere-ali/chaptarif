@@ -25,7 +25,7 @@ services:
       - key: SUPERADMIN_PASSWORD
         sync: false
       - key: PAYMENT_MODE
-        value: manuel   # "manuel" : validation par un administrateur (SebPay sera ajouté)
+        value: manuel   # "manuel" : validation par un administrateur ; "saspay" : paiement automatique SasPay (clés dans Render)
       - key: APP_URL
         sync: false         # ex. https://chaptarif.onrender.com
       - key: TURNSTILE_SITE_KEY
