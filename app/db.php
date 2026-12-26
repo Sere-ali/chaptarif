@@ -3,7 +3,7 @@
  * Accès base de données : PostgreSQL (Render, via DATABASE_URL) ou SQLite (local).
  */
 
-const SCHEMA_VERSION = 45; // 41 déjà appliquée en production : ne pas réutiliser
+const SCHEMA_VERSION = 46; // 41 déjà appliquée en production : ne pas réutiliser
 const PROPERTY_TYPES = ['Studio', '1 chambre salon', '2 chambres salon', '3 chambres salon', '4 chambres salon', 'Villa', 'Duplex'];
 
 function db(): PDO
@@ -451,6 +451,12 @@ function db_migrate(): void
     if ($v > 0 && $v < 45) {
         q("DELETE FROM settings WHERE key = 'dossier_fee'");
         q("INSERT INTO settings (key, value) VALUES ('dossier_fee', '0')");
+    }
+
+    // v46 : un seul frais client, « frais de gestion » : 500 F fixes sur chaque réservation (demande de la fondatrice).
+    if ($v > 0 && $v < 46) {
+        q("DELETE FROM settings WHERE key IN ('dossier_fee', 'gestion_fee', 'cars_service_fee', 'service_fee_menage_pct')");
+        q("INSERT INTO settings (key, value) VALUES ('gestion_fee', '500')");
     }
 
     q("DELETE FROM settings WHERE key = 'schema_version'");

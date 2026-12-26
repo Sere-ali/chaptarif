@@ -137,7 +137,7 @@
       var n = parseInt(sel.value, 10) || 1;
       per.hidden = n < 2; tot.hidden = n < 2;
       if (n >= 2) {
-        tot.textContent = 'Total ' + n + ' pers. : ' + fcfa(price * n) + (fee ? ' + ' + fcfa(fee * n) + ' de frais' : '') + (dos ? ' + ' + fcfa(dos) + ' de dossier' : '');
+        tot.textContent = 'Total ' + n + ' pers. : ' + fcfa(price * n) + (fee ? ' + ' + fcfa(fee * n) + ' de frais' : '') + (dos ? ' + ' + fcfa(dos) + ' de frais de gestion' : '');
         if (fee) feeLine.textContent = '+ ' + fcfa(fee) + ' frais de gestion / personne';
       } else if (fee) feeLine.textContent = '+ ' + fcfa(fee) + ' frais de gestion';
     };

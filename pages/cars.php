@@ -10,7 +10,7 @@ $to = in_array($_GET['to'] ?? '', $toCities, true) ? $_GET['to'] : ($toCities[0]
 $date = valid_future_date($_GET['date'] ?? null, 60) ? $_GET['date'] : date('Y-m-d');
 $trips = all("SELECT * FROM trips WHERE active = 1 AND universe = 'cars' AND from_city = ? AND to_city = ? ORDER BY depart_time", [$from, $to]);
 $passengers = max(1, min(5, (int) ($_GET['passengers'] ?? 1)));
-$fee = (int) setting('cars_service_fee', 400);
+$fee = 0;
 view('layout/header', compact('title', 'desc', 'active'));
 ?>
 <section class="page-hero" style="--c:<?= $x['color'] ?>;--hero:url('<?= e(img($x['img'], 'w_1600,h_600,c_fill,q_auto,f_auto')) ?>')">
@@ -38,7 +38,7 @@ view('layout/header', compact('title', 'desc', 'active'));
         $past = $date === date('Y-m-d') && $t['depart_time'] <= date('H:i');
         $sold = (int) val("SELECT COUNT(*) FROM bookings WHERE universe = 'cars' AND item_id = ? AND service_date = ? AND status IN ('BLOQUE','VALIDE')", [$t['id'], $date]);
         $left = max(0, (int) $t['seats_total'] - $sold); ?>
-        <form data-trip-price="<?= (int) $t['price'] ?>" data-trip-fee="<?= (int) $fee ?>" data-trip-dossier="<?= (int) setting('dossier_fee', 0) ?>" class="trip <?= $past ? 'past' : '' ?>" method="post" action="/reserver">
+        <form data-trip-price="<?= (int) $t['price'] ?>" data-trip-fee="<?= (int) $fee ?>" data-trip-dossier="<?= (int) setting('gestion_fee', 500) ?>" class="trip <?= $past ? 'past' : '' ?>" method="post" action="/reserver">
           <?= csrf_field() ?>
           <input type="hidden" name="universe" value="cars"><input type="hidden" name="trip" value="<?= (int) $t['id'] ?>"><input type="hidden" name="date" value="<?= e($date) ?>">
           <div class="trip-co"><span class="co-logo"><?= e(mb_substr($t['company'], 0, 4)) ?></span><div><b><?= e($t['company']) ?></b><small><?= e($t['class']) ?></small></div></div>
@@ -47,8 +47,8 @@ view('layout/header', compact('title', 'desc', 'active'));
           <div class="trip-time"><b><?= e($t['to_city']) ?></b><small><?= $left ?> places</small></div>
           <div class="trip-buy">
             <div class="big-price"><?= fcfa($t['price']) ?><em class="per-pers" data-per hidden> / personne</em></div>
-            <small data-fee-line>+ <?= fcfa($fee) ?> frais de gestion</small>
-            <?php if ((int) setting('dossier_fee', 0) > 0): ?><small data-dossier-line>+ <?= fcfa((int) setting('dossier_fee', 0)) ?> frais de dossier</small><?php endif; ?>
+            <small data-fee-line hidden></small>
+            <?php if ((int) setting('gestion_fee', 500) > 0): ?><small data-dossier-line>+ <?= fcfa((int) setting('gestion_fee', 500)) ?> frais de gestion</small><?php endif; ?>
             <small class="trip-total" data-total hidden></small>
             <div class="trip-actions">
               <select name="passengers" aria-label="Passagers"><?php for ($i = 1; $i <= 5; $i++): ?><option value="<?= $i ?>" <?= $i === $passengers ? 'selected' : '' ?>><?= $i ?> pers.</option><?php endfor; ?></select>

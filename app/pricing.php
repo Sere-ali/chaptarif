@@ -206,8 +206,6 @@ function build_quote(string $universe, array $in): array
             // Garantie Dommage (option payante, disponible pour les services à domicile/matériel)
             $q['garantie_fee'] = 0;
             if (in_array($universe, ['menage', 'pressing'], true)) {
-                // Frais de service ChapTarif (ménage : % de la prestation, réglable), distincts de la garantie.
-                if ($universe === 'menage') $q['service_fee'] += round50($amount * (float) setting('service_fee_menage_pct', 10) / 100);
                 if (!empty($in['garantie'])) {
                     $pct = (float) setting('garantie_dommage_pct', 6.72);
                     $fee = round50($amount * $pct / 100);
@@ -379,9 +377,8 @@ function build_quote(string $universe, array $in): array
             $n = max(1, min(5, (int) ($in['passengers'] ?? 1)));
             $sold = (int) val("SELECT COUNT(*) FROM bookings WHERE universe = 'cars' AND item_id = ? AND service_date = ? AND status IN ('BLOQUE','VALIDE')", [$trip['id'], $date]);
             if ($sold + $n > (int) $trip['seats_total']) return $fail('Plus assez de places sur ce départ.');
-            $fee = (int) setting('cars_service_fee', 400);
             $q += ['title' => "{$trip['company']} {$trip['from_city']} → {$trip['to_city']} · {$trip['depart_time']}", 'amount' => (int) $trip['price'] * $n, 'service_date' => $date];
-            $q['service_fee'] = $fee * $n;
+            $q['service_fee'] = 0;
             $q['item_type'] = 'trip';
             $q['item_id'] = (int) $trip['id'];
             $q['details'] = ['company' => $trip['company'], 'class' => $trip['class'], 'from' => $trip['from_city'], 'to' => $trip['to_city'], 'time' => $trip['depart_time'], 'station' => $trip['station'], 'duration' => $trip['duration'], 'passengers' => $n, 'passenger_name' => (passenger_names_in($in, $n)[0] ?? '') ?: mb_substr((string) ($in['passenger_name'] ?? ''), 0, 80), 'passenger_names' => passenger_names_in($in, $n)];
@@ -450,8 +447,9 @@ function build_quote(string $universe, array $in): array
     $rate = commission_rate($universe);
     $q['commission'] = (int) round($q['amount'] * $rate / 100);
     $q['provider_amount'] = $q['amount'] - $q['commission'];
-    $q['dossier_fee'] = max(0, (int) setting('dossier_fee', 500));
-    $q['service_fee'] += $q['dossier_fee'];
+    // Frais de gestion : montant fixe sur chaque réservation (seul frais affiché au client, hors Garantie Dommage optionnelle).
+    $q['gestion_fee'] = max(0, (int) setting('gestion_fee', 500));
+    $q['service_fee'] += $q['gestion_fee'];
     $q['total'] = $q['amount'] + $q['service_fee'];
     $q['created'] = time();
     return ['ok' => true, 'quote' => $q];
