@@ -78,10 +78,12 @@ function payment_init(array $b, array $user): array
 {
     if (payment_mode() === 'saspay') {
         $base = APP_URL ?: ((IS_HTTPS ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
+        // SasPay exige un e-mail ; les clients ChapTarif s'inscrivent avec leur téléphone, d'où une adresse technique sans boîte de réception.
+        $email = filter_var((string) ($user['email'] ?? ''), FILTER_VALIDATE_EMAIL) ?: 'client-' . (int) ($user['id'] ?? 0) . '@chaptarif.com';
         $res = saspay_call('POST', 'checkout-sessions/', [
             'amount' => number_format((int) $b['total'], 2, '.', ''), 'currency' => 'XOF',
             'description' => 'ChapTarif ' . $b['ref'],
-            'customer_email' => (string) ($user['email'] ?? ''), 'customer_name' => (string) (($user['name'] ?? '') ?: 'Client'),
+            'customer_email' => $email, 'customer_name' => (string) (($user['name'] ?? '') ?: 'Client'),
             'return_url' => $base . '/paiement/retour?ref=' . urlencode($b['ref']),
         ]);
         $d = $res['data'] ?? [];
