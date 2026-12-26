@@ -97,7 +97,7 @@ function booking_release(array $b, string $by = 'client', string $note = ''): bo
             'booking_id' => $b['id'], 'provider_id' => $b['provider_id'], 'type' => 'REVERSEMENT', 'amount' => (int) $b['provider_amount'],
             'method' => $prov['payout_method'] ?? (in_array($b['universe'], ['cars', 'covoiturage', 'immobilier'], true) ? 'virement partenaire' : '—'),
             'status' => $payout['status'], 'reference' => $payout['reference'],
-            'note' => 'Reversement ' . ($prov['name'] ?? 'partenaire') . " (validé par $by)", 'created_at' => now(),
+            'note' => 'Reversement ' . ($prov['name'] ?? 'partenaire') . " (validé par $by)" . (!empty($payout['note']) ? ' · ' . $payout['note'] : ''), 'created_at' => now(),
         ]);
         if ($b['provider_id']) q('UPDATE providers SET missions = missions + 1 WHERE id = ?', [$b['provider_id']]);
     });

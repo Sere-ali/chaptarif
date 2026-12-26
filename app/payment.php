@@ -61,11 +61,11 @@ function payment_numbers(): array
 }
 
 // ---- SasPay (https://docs.saspay.me) --------------------------------------------------------
-function saspay_call(string $method, string $path, ?array $payload = null, int $timeout = 20): array
+function saspay_call(string $method, string $path, ?array $payload = null, int $timeout = 20, array $extraHeaders = []): array
 {
-    $ch = curl_init('https://api.saspay.me/api/v1/' . ltrim($path, '/'));
+    $ch = curl_init(rtrim((string) env('SASPAY_API_BASE', 'https://api.saspay.me/api/v1'), '/') . '/' . ltrim($path, '/'));
     $o = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CUSTOMREQUEST => $method,
-        CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . env('SASPAY_API_KEY'), 'Content-Type: application/json', 'Accept: application/json']];
+        CURLOPT_HTTPHEADER => array_merge(['Authorization: Bearer ' . env('SASPAY_API_KEY'), 'Content-Type: application/json', 'Accept: application/json'], $extraHeaders)];
     if ($payload !== null) $o[CURLOPT_POSTFIELDS] = json_encode($payload);
     curl_setopt_array($ch, $o);
     $raw = curl_exec($ch); curl_close($ch);
@@ -137,15 +137,121 @@ function payment_verify(array $b): bool
 
 /**
  * Reversement au prestataire (Payout).
- * En simulation : marqué EFFECTUÉ. En production : marqué A_VIRER (traité depuis
- * Finances, ou branchez ici l'API de transfert SasPay).
+ * Statuts d'un versement (transactions.status) :
+ *   EN_COURS  : demandé à SasPay, en attente de la confirmation de SasPay
+ *   EFFECTUE  : « Fonds versés », uniquement après confirmation SasPay (ou saisie manuelle par un administrateur)
+ *   ECHEC     : refusé ou échoué, à retraiter (bouton « Relancer » dans Finances)
+ *   A_VIRER   : à faire à la main (versement automatique désactivé, montant au-dessus du plafond, numéro manquant)
+ * Retourne ['status', 'reference', 'note'].
  */
-function payout_send(?array $provider, int $amount, string $ref): array
+function payout_network(?array $provider): ?string
+{
+    return ['wave' => 'wave_ci', 'orange' => 'orange_ci', 'mtn' => 'mtn_ci', 'moov' => 'moov_ci'][strtolower((string) ($provider['payout_method'] ?? ''))] ?? null;
+}
+
+function payout_auto_enabled(): bool
+{
+    return payment_mode() === 'saspay' && setting('payout_auto', '0') === '1';
+}
+
+/** Statut d'un versement SasPay d'après sa réponse (verify ou initialize). */
+function payout_status_from(array $res): array
+{
+    $d = is_array($res['data'] ?? null) ? $res['data'] : [];
+    $st = strtoupper((string) ($d['status'] ?? ''));
+    if (!empty($res['success']) && $st === 'SUCCESS') return ['EFFECTUE', ''];
+    if (!empty($res['success']) && in_array($st, ['FAILED', 'CANCELLED', 'CANCELED', 'REJECTED', 'EXPIRED'], true)) return ['ECHEC', (string) ($d['failure_reason'] ?? $d['message'] ?? $st)];
+    if (!empty($res['success'])) return ['EN_COURS', ''];
+    return ['', ''];
+}
+
+function payout_send(?array $provider, int $amount, string $ref, int $attempt = 1): array
 {
     if (payment_mode() === 'simulation') {
-        return ['status' => 'EFFECTUE', 'reference' => 'SIM-PO-' . strtoupper(bin2hex(random_bytes(3)))];
+        return ['status' => 'EFFECTUE', 'reference' => 'SIM-PO-' . strtoupper(bin2hex(random_bytes(3))), 'note' => ''];
     }
-    return ['status' => 'A_VIRER', 'reference' => 'PO-' . $ref];
+    $manual = ['status' => 'A_VIRER', 'reference' => 'PO-' . $ref];
+    if (!payout_auto_enabled()) return $manual + ['note' => 'Versement automatique désactivé : à effectuer à la main.'];
+    $max = (int) setting('payout_max', 30000);
+    if ($max > 0 && $amount > $max) return $manual + ['note' => 'Au-dessus du plafond automatique de ' . $max . ' F : à valider à la main.'];
+    $net = payout_network($provider);
+    $msisdn = preg_replace('/\D+/', '', (string) ($provider['payout_number'] ?? ''));
+    if ($msisdn !== '' && !str_starts_with($msisdn, '225')) $msisdn = '225' . ltrim($msisdn, '0');
+    if (!$net || strlen($msisdn) < 11) return $manual + ['note' => 'Numéro ou moyen de versement du prestataire manquant : à compléter.'];
+    if ($amount < 200) return $manual + ['note' => 'Montant inférieur au minimum SasPay (200 F) : à faire à la main.'];
+
+    $key = 'ct-po-' . $ref . '-' . $attempt;
+    $res = saspay_call('POST', 'payouts/initialize/', [
+        'amount' => number_format($amount, 2, '.', ''), 'currency' => 'XOF', 'country' => 'CI',
+        'method' => $net, 'recipient' => ['msisdn' => '+' . $msisdn],
+        'customer' => ['email' => 'versements@chaptarif.com'], 'description' => 'ChapTarif ' . $ref,
+    ], 25, ['Idempotency-Key: ' . $key]);
+    $d = is_array($res['data'] ?? null) ? $res['data'] : [];
+    if (!empty($res['success']) && !empty($d['id'])) {
+        [$st, $why] = payout_status_from($res);
+        return ['status' => $st ?: 'EN_COURS', 'reference' => (string) $d['id'], 'note' => $why];
+    }
+    if (!$res) { // pas de réponse (délai dépassé) : le versement a peut-être été pris en compte ; la même clé évite tout doublon au nouvel essai
+        return ['status' => 'EN_COURS', 'reference' => '', 'note' => 'Pas de réponse de SasPay : nouvelle vérification automatique.'];
+    }
+    $msg = (string) ($res['error']['message'] ?? $res['error']['code'] ?? $res['message'] ?? '');
+    if (!$msg && is_array($res['error'] ?? null)) $msg = json_encode($res['error'], JSON_UNESCAPED_UNICODE);
+    error_log('SasPay payout error ' . $ref . ' : ' . json_encode($res, JSON_UNESCAPED_UNICODE));
+    security_event('versement.echec', 'warn', $ref . ' : ' . mb_substr($msg ?: 'refusé', 0, 200));
+    return ['status' => 'ECHEC', 'reference' => '', 'note' => 'SasPay : ' . mb_substr($msg ?: 'versement refusé', 0, 200)];
+}
+
+/**
+ * Met à jour un versement « EN_COURS » d'après SasPay. Seul un statut SUCCESS confirmé par SasPay donne « Fonds versés ».
+ * Retourne le statut après vérification.
+ */
+function payout_sync(array $t): string
+{
+    if ($t['type'] !== 'REVERSEMENT' || $t['status'] !== 'EN_COURS' || payment_mode() !== 'saspay') return (string) $t['status'];
+    $id = (string) ($t['reference'] ?? '');
+    if ($id === '' || str_starts_with($id, 'PO-')) { // jamais reçu de numéro : on rejoue avec la même clé (sans doublon possible)
+        $b = one('SELECT * FROM bookings WHERE id = ?', [$t['booking_id']]);
+        $prov = $b && $b['provider_id'] ? one('SELECT * FROM providers WHERE id = ?', [$b['provider_id']]) : null;
+        if (!$b) return 'EN_COURS';
+        $r = payout_send($prov, (int) $t['amount'], $b['ref'], max(1, (int) ($t['attempts'] ?? 0) + 1));
+        $new = $r['status'];
+    } else {
+        $res = saspay_call('GET', 'payouts/' . rawurlencode($id) . '/verify/');
+        [$new, $why] = payout_status_from($res);
+        $r = ['status' => $new, 'reference' => $id, 'note' => $why];
+        if ($new === '') return 'EN_COURS';
+    }
+    if ($new !== 'EN_COURS' || ($r['reference'] ?? '') !== (string) ($t['reference'] ?? '')) {
+        q('UPDATE transactions SET status = ?, reference = ?, note = COALESCE(note,\'\') || ? WHERE id = ? AND status = \'EN_COURS\'',
+            [$new, $r['reference'] ?: $t['reference'], ' · ' . now() . ' ' . ['EFFECTUE' => 'Fonds versés (confirmé par SasPay)', 'ECHEC' => 'Échec ' . ($r['note'] ?? ''), 'EN_COURS' => 'Versement en cours', 'A_VIRER' => 'À faire à la main ' . ($r['note'] ?? '')][$new] ?? $new, $t['id']]);
+        if ($new === 'EFFECTUE') audit('versement.confirme', 'REVERSEMENT #' . $t['id'], ['montant' => $t['amount']]);
+        if ($new === 'ECHEC') security_event('versement.echec', 'warn', 'Versement #' . $t['id'] . ' échoué chez SasPay');
+    }
+    return $new;
+}
+
+/** Vérifie tous les versements en cours (appelé par les notifications SasPay, le rapprochement et la page Finances). */
+function payout_sync_pending(int $limit = 20): int
+{
+    $n = 0;
+    foreach (all("SELECT * FROM transactions WHERE type = 'REVERSEMENT' AND status = 'EN_COURS' ORDER BY id LIMIT " . (int) $limit) as $t) {
+        if (payout_sync($t) !== 'EN_COURS') $n++;
+    }
+    return $n;
+}
+
+/** Relance un versement échoué ou à faire (jamais un versement déjà confirmé ni en cours). */
+function payout_retry(array $t): string
+{
+    if ($t['type'] !== 'REVERSEMENT' || !in_array($t['status'], ['ECHEC', 'A_VIRER'], true)) return (string) $t['status'];
+    $b = one('SELECT * FROM bookings WHERE id = ?', [$t['booking_id']]);
+    if (!$b || $b['status'] !== 'VALIDE') return (string) $t['status'];
+    $prov = $b['provider_id'] ? one('SELECT * FROM providers WHERE id = ?', [$b['provider_id']]) : null;
+    $att = (int) ($t['attempts'] ?? 0) + 2; // l'essai initial utilise la clé n°1 : une relance prend toujours une nouvelle clé
+    $r = payout_send($prov, (int) $t['amount'], $b['ref'], $att);
+    q('UPDATE transactions SET status = ?, reference = ?, attempts = ?, note = COALESCE(note,\'\') || ? WHERE id = ? AND status IN (\'ECHEC\',\'A_VIRER\')',
+        [$r['status'], $r['reference'] ?: $t['reference'], $att, ' · ' . now() . ' relance #' . $att . ($r['note'] ? ' : ' . $r['note'] : ''), $t['id']]);
+    return $r['status'];
 }
 
 function payment_refund(array $b): array
@@ -199,6 +305,7 @@ function reconcile_run(bool $checkGateway = true): array
         if ($r['status'] === 'REMBOURSE' && (int) $r['rv'] > 0) $add($r['ref'], 'Remboursé ET reversé au prestataire.');
     }
     $checked = 0;
+    if ($checkGateway) payout_sync_pending(50);
     if ($checkGateway && payment_mode() === 'saspay') {
         foreach (all("SELECT * FROM bookings WHERE status IN $paidSt AND payment_ref LIKE 'SP-%' AND paid_at > ? ORDER BY id DESC LIMIT 100", [date('Y-m-d H:i:s', time() - 14 * 86400)]) as $b) {
             $id = substr((string) $b['payment_ref'], 3);

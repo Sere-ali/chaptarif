@@ -54,7 +54,7 @@ view('admin/header', compact('page', 'nav'));
 <div class="grid2">
   <div>
     <div class="panel">
-      <div class="panel-h"><h2><?= $x['emoji'] ?> <?= e($b['title']) ?></h2><?= status_badge($b['status']) ?></div>
+      <div class="panel-h"><h2><?= $x['emoji'] ?> <?= e($b['title']) ?></h2><?= booking_badge($b) ?></div>
       <dl class="kv">
         <dt>Référence</dt><dd class="mono"><?= e($b['ref']) ?></dd>
         <dt>Univers</dt><dd><?= e($x['name']) ?></dd>

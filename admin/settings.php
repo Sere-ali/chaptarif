@@ -17,6 +17,7 @@ $groups = [
         'commission_maquilleuse' => 'Maquilleuse à domicile', 'commission_onglerie' => 'Onglerie à domicile',
     ],
     'Frais & abonnements (F CFA)' => ['gestion_fee' => 'Frais de gestion (montant fixe sur chaque réservation)', 'sponsor_price' => 'Abonnement « Recommandé » / mois'],
+    'Versements aux prestataires (SasPay)' => ['payout_auto' => 'Versement automatique : 1 = activé, 0 = à la main', 'payout_max' => 'Plafond par versement automatique (F CFA)'],
     'Garantie Dommage (option payante)' => ['garantie_dommage_pct' => 'Garantie ménage et pressing, en % du prix de la prestation'],
     'Support client' => ['support_phone' => 'Téléphone', 'support_email' => 'E-mail'],
     'Informations légales (page « Mentions légales »)' => ['legal_name' => 'Raison sociale / nom de l’entreprise', 'legal_form' => 'Forme juridique (ex. SARL)', 'legal_address' => 'Adresse du siège', 'legal_rccm' => 'N° RCCM (quand disponible)', 'legal_ifu' => 'N° IFU / compte contribuable', 'legal_director' => 'Directeur de la publication', 'legal_artci' => 'N° de déclaration ARTCI (si obtenu)'],

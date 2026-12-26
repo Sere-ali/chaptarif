@@ -174,7 +174,7 @@ view('layout/header', compact('title', 'active', 'providerMode'));
       <div class="pmh-rh"><h2 class="pmh-t"><i></i>Dernières réservations</h2><a href="/espace-prestataire?vue=reservations">Voir tout →</a></div>
       <?php if (!$recentAll): ?><p class="pmh-empty">📅 Aucune réservation pour le moment.</p><?php endif; ?>
       <?php foreach ($recentAll as $b): $bx = $uByP[(int) $b['provider_id']] ?? ['emoji' => '']; ?>
-        <a class="pm-bk pmh-bk" href="/espace-prestataire?vue=reservations#b<?= (int) $b['id'] ?>"><i><?= $bx['emoji'] ?></i><span><b>N° <?= e($b['ref']) ?></b><small><?= e($b['title']) ?><?= $b['service_date'] ? ' · ' . e(date('d/m/Y', strtotime((string) $b['service_date']))) : '' ?></small></span><?= status_badge($b['status']) ?><em>›</em></a>
+        <a class="pm-bk pmh-bk" href="/espace-prestataire?vue=reservations#b<?= (int) $b['id'] ?>"><i><?= $bx['emoji'] ?></i><span><b>N° <?= e($b['ref']) ?></b><small><?= e($b['title']) ?><?= $b['service_date'] ? ' · ' . e(date('d/m/Y', strtotime((string) $b['service_date']))) : '' ?></small></span><?= booking_badge($b) ?><em>›</em></a>
       <?php endforeach; ?>
       <a class="pm-switch" href="/compte" style="margin-top:18px"><span>🛍️</span><b>Passer à mon espace client<small>Réserver un service, voir mes commandes</small></b><em>›</em></a>
     </div>
@@ -237,7 +237,7 @@ view('layout/header', compact('title', 'active', 'providerMode'));
       <div class="pm-h2"><h2 class="pm-h"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1F7A4D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Dernières réservations</h2><a href="/espace-prestataire?vue=reservations">Tout voir →</a></div>
       <?php if (!$recent): ?><p class="muted" style="margin:10px 4px">Pas encore de réservation. Elles apparaîtront ici dès qu'un client réservera.</p><?php endif; ?>
       <?php foreach (array_slice($recent, 0, 3) as $b): $d = json_decode((string) ($b['details'] ?? ''), true) ?: []; ?>
-        <a class="pm-bk" href="/espace-prestataire?vue=reservations#b<?= (int) $b['id'] ?>"><i><?= $x['emoji'] ?></i><span><b>N° <?= e($b['ref']) ?></b><small><?= e($b['title']) ?><?= $b['service_date'] ? ' · ' . e(date('d/m/Y', strtotime((string) $b['service_date']))) : '' ?></small></span><?= status_badge($b['status']) ?><em>›</em></a>
+        <a class="pm-bk" href="/espace-prestataire?vue=reservations#b<?= (int) $b['id'] ?>"><i><?= $x['emoji'] ?></i><span><b>N° <?= e($b['ref']) ?></b><small><?= e($b['title']) ?><?= $b['service_date'] ? ' · ' . e(date('d/m/Y', strtotime((string) $b['service_date']))) : '' ?></small></span><?= booking_badge($b) ?><em>›</em></a>
       <?php endforeach; ?>
     </div>
     <?php else: ?>
@@ -260,7 +260,7 @@ view('layout/header', compact('title', 'active', 'providerMode'));
         <?php foreach ($recent as $b): $d = json_decode((string) ($b['details'] ?? ''), true) ?: []; ?><div class="prov-mini" id="b<?= (int) $b['id'] ?>"><div><b><?= e($b['title']) ?></b>
           <small><?= e($b['ref']) ?><?= $b['service_date'] ? ' · le ' . e(date('d/m/Y', strtotime((string) $b['service_date']))) . (!empty($d['time']) ? ' à ' . e($d['time']) : '') : '' ?></small>
           <small class="pm-client">👤 <?= e($b['cname'] ?: 'Client') ?><?php if (!empty($d['address']) || !empty($d['zone'])): ?> · 📍 <?= e(trim(($d['address'] ?? '') . (!empty($d['zone']) && empty($d['address']) ? $d['zone'] : ''))) ?><?php endif; ?></small>
-          <small>Pour vous : <b><?= fcfa($b['provider_amount']) ?></b></small></div><div class="prov-mini-r"><?= status_badge($b['status']) ?><?php if ($b['status'] !== 'EN_ATTENTE_PAIEMENT'): ?><a class="btn btn-soft btn-xs" href="/chat?pro=1&amp;client=<?= (int) $b['id'] ?>">✉️ Écrire au client</a><?php endif; ?></div></div><?php endforeach; ?>
+          <small>Pour vous : <b><?= fcfa($b['provider_amount']) ?></b></small></div><div class="prov-mini-r"><?= booking_badge($b) ?><?php if ($b['status'] !== 'EN_ATTENTE_PAIEMENT'): ?><a class="btn btn-soft btn-xs" href="/chat?pro=1&amp;client=<?= (int) $b['id'] ?>">✉️ Écrire au client</a><?php endif; ?></div></div><?php endforeach; ?>
       <?php endif; ?>
       <?php endif; ?>
 

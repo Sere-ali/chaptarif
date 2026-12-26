@@ -26,6 +26,8 @@ function seed_all(): void
         'commission_location_vehicule'=> '15',
         'commission_chauffeur'  => '15',
         'gestion_fee'           => '500',
+        'payout_auto'           => '0',
+        'payout_max'            => '30000',
         'sponsor_price'         => '9999',
         'garantie_dommage_pct'  => '6.72',
         'support_phone'         => '+225 07 00 00 00 00',

@@ -7,10 +7,20 @@ if (is_post() && ($_POST['action'] ?? '') === 'reconcile') {
     $r['anomalies'] ? flash('error', count($r['anomalies']) . ' anomalie(s) détectée(s) : voir le rapprochement.') : flash('success', 'Rapprochement OK : réservations, grand livre et paiements reçus concordent.');
     redirect('/admin/finances');
 }
+if (is_post() && in_array($_POST['action'] ?? '', ['payout_retry', 'payout_sync'], true)) {
+    stepup_require($me, '/admin/finances');
+    $t = one('SELECT * FROM transactions WHERE id = ?', [(int) ($_POST['id'] ?? 0)]);
+    if ($t && $t['type'] === 'REVERSEMENT') {
+        $new = $_POST['action'] === 'payout_retry' ? payout_retry($t) : payout_sync($t);
+        audit('finances.versement_' . ($_POST['action'] === 'payout_retry' ? 'relance' : 'verif'), 'REVERSEMENT #' . $t['id'], ['avant' => $t['status'], 'apres' => $new]);
+        flash($new === 'EFFECTUE' ? 'success' : ($new === 'ECHEC' ? 'error' : 'warn'), 'Versement : ' . (payout_labels()[$new][0] ?? $new) . '.');
+    }
+    redirect('/admin/finances?' . http_build_query(array_intersect_key($_GET, ['status' => 1, 'type' => 1])));
+}
 if (is_post()) {
     stepup_require($me, '/admin/finances');
     $t = one('SELECT * FROM transactions WHERE id = ?', [(int) ($_POST['id'] ?? 0)]);
-    if ($t && in_array($t['status'], ['A_VIRER', 'A_REMBOURSER'], true)) {
+    if ($t && in_array($t['status'], ['A_VIRER', 'A_REMBOURSER', 'ECHEC'], true)) {
         $ref = mb_substr(trim((string) ($_POST['reference'] ?? '')), 0, 80);
         q("UPDATE transactions SET status = 'EFFECTUE', reference = ?, note = COALESCE(note,'') || ? WHERE id = ?", [$ref ?: $t['reference'], ' · confirmé par ' . ($me['name'] ?: $me['email']) . ' le ' . now(), $t['id']]);
         audit('finances.virement_confirme', $t['type'] . ' #' . $t['id'], ['montant' => $t['amount'], 'ref' => $ref]);
@@ -46,6 +56,7 @@ if (isset($_GET['export'])) {
 $total = (int) val("SELECT COUNT(*) FROM transactions t WHERE $w", $p);
 [$pg, $pages, $off, $per] = paginate($total, 40);
 $rows = all("SELECT t.*, b.ref, pr.name AS pname, pr.payout_number FROM transactions t LEFT JOIN bookings b ON b.id = t.booking_id LEFT JOIN providers pr ON pr.id = t.provider_id WHERE $w ORDER BY t.id DESC LIMIT $per OFFSET $off", $p);
+if (!is_post() && payment_mode() === 'saspay') payout_sync_pending(10); // les versements en cours sont revérifiés à l'ouverture de la page
 $page = 'Finances & séquestre';
 $nav = 'finances';
 $colors = ['ENCAISSEMENT' => 'blue', 'COMMISSION' => 'green', 'ABONNEMENT' => 'gold', 'REVERSEMENT' => 'purple', 'REMBOURSEMENT' => 'amber'];
@@ -89,10 +100,15 @@ view('admin/header', compact('page', 'nav'));
       <td><?= $t['ref'] ? '<a class="mono" href="/admin/reservation?id=' . (int) $t['booking_id'] . '">' . e($t['ref']) . '</a>' : '—' ?></td>
       <td><?= e($t['pname'] ?: '—') ?><small><?= e(fmt_phone($t['payout_number'])) ?></small></td>
       <td><?= e($t['method']) ?><small class="mono"><?= e($t['reference']) ?></small></td>
-      <td><?= e($t['status']) ?></td>
+      <td><?= e((($t['type'] === 'REVERSEMENT' && isset(payout_labels()[$t['status']])) ? payout_labels()[$t['status']][0] : $t['status'])) ?><?php if ($t['type'] === 'REVERSEMENT' && $t['status'] === 'A_VIRER'): ?><small>à faire à la main</small><?php endif; ?></td>
       <td class="num"><b><?= fcfa($t['amount']) ?></b></td>
-      <td><?php if (in_array($t['status'], ['A_VIRER', 'A_REMBOURSER'], true)): ?>
-        <form method="post" class="acts" data-stepup data-confirm="Confirmer que le virement a bien été effectué ?"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $t['id'] ?>"><input name="reference" placeholder="Réf. transfert" style="width:130px"><button class="btn btn-primary btn-xs">Marquer payé</button></form>
+      <td><?php if ($t['type'] === 'REVERSEMENT' && in_array($t['status'], ['ECHEC', 'A_VIRER'], true) && payout_auto_enabled()): ?>
+        <form method="post" class="acts" data-stepup data-confirm="Relancer ce versement automatique via SasPay ?"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $t['id'] ?>"><button class="btn btn-primary btn-sm" name="action" value="payout_retry">Relancer</button></form>
+      <?php elseif ($t['type'] === 'REVERSEMENT' && $t['status'] === 'EN_COURS'): ?>
+        <form method="post" class="acts" data-stepup><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $t['id'] ?>"><button class="btn btn-soft btn-sm" name="action" value="payout_sync">Vérifier chez SasPay</button></form>
+      <?php endif; ?>
+      <?php if (in_array($t['status'], ['A_VIRER', 'A_REMBOURSER', 'ECHEC'], true)): ?>
+        <form method="post" class="acts" data-stepup data-confirm="Confirmer que le virement a bien été effectué ?" data-stepup data-confirm="Confirmer que le virement a bien été effectué ?"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $t['id'] ?>"><input name="reference" placeholder="Réf. transfert" style="width:130px"><button class="btn btn-primary btn-xs">Marquer payé</button></form>
       <?php endif; ?></td></tr>
     <?php endforeach; if (!$rows): ?><tr><td colspan="8" class="muted">Aucun mouvement sur la période.</td></tr><?php endif; ?>
     </tbody>

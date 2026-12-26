@@ -307,7 +307,7 @@ function statuses(): array
 {
     return [
         'EN_ATTENTE_PAIEMENT' => ['En attente de paiement', 'gray'],
-        'BLOQUE'              => ['Payé · Fonds bloqués', 'blue'],
+        'BLOQUE'              => ['Paiement confirmé · En attente de validation', 'blue'],
         'VALIDE'              => ['Terminé · Fonds versés', 'green'],
         'EN_LITIGE'           => ['En litige', 'red'],
         'REMBOURSE'           => ['Remboursé', 'amber'],
@@ -319,6 +319,30 @@ function status_badge(string $s): string
 {
     [$label, $c] = statuses()[$s] ?? [$s, 'gray'];
     return '<span class="badge badge-' . $c . '">' . e($label) . '</span>';
+}
+
+/** Statut d'un versement prestataire (transactions.status) : [libellé, couleur]. */
+function payout_labels(): array
+{
+    return [
+        'EN_COURS' => ['Versement en cours', 'amber'],
+        'EFFECTUE' => ['Terminé · Fonds versés', 'green'],
+        'ECHEC'    => ['Échec du versement', 'red'],
+        'A_VIRER'  => ['Versement en cours', 'amber'],
+    ];
+}
+
+/** Badge d'une réservation entière : pour une prestation validée, le libellé suit l'état réel du versement (SasPay). */
+function booking_badge(array $b): string
+{
+    if (($b['status'] ?? '') === 'VALIDE') {
+        $st = (string) val("SELECT status FROM transactions WHERE booking_id = ? AND type = 'REVERSEMENT' ORDER BY id DESC LIMIT 1", [$b['id']]);
+        if ($st !== '' && isset(payout_labels()[$st])) {
+            [$label, $c] = payout_labels()[$st];
+            return '<span class="badge badge-' . $c . '">' . e($label) . '</span>';
+        }
+    }
+    return status_badge((string) ($b['status'] ?? ''));
 }
 
 function kyc_badge(string $s, ?array $p = null): string

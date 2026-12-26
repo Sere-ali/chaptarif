@@ -93,3 +93,11 @@ Aucune clé API n'est nécessaire pour ce mode.
 4. Faire un essai en clé `sk_test_…`, puis passer `PAYMENT_MODE=saspay`. Sans clé, le site reste en paiement manuel.
 
 Chaque paiement est **revérifié côté serveur** auprès de SasPay avant de bloquer les fonds. Les reversements prestataires et remboursements passent en statut **A_VIRER / A_REMBOURSER** dans *Finances* : l'équipe effectue le transfert puis clique « Marquer payé ».
+
+## Versements automatiques aux prestataires (SasPay Payouts)
+
+Activation : Paramètres › « Versements aux prestataires » → `payout_auto` = 1 (0 par défaut), plafond `payout_max` (30 000 F).
+Prérequis côté SasPay : payouts activés sur le compte marchand, IP sortantes Render autorisées (Développeur › IP Whitelist), solde XOF suffisant.
+
+Statuts d'un versement : `EN_COURS` (demandé, en attente de SasPay) → `EFFECTUE` (« Fonds versés », uniquement après `status = SUCCESS` renvoyé par SasPay) ou `ECHEC` (bouton « Relancer » dans Finances). `A_VIRER` = à faire à la main (désactivé, au-dessus du plafond, numéro manquant).
+Vérification : à chaque notification SasPay, à l'ouverture de Finances et au rapprochement. Clé d'idempotence `ct-po-<réf>-<essai>` : aucun doublon possible.

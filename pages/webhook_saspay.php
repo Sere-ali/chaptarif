@@ -26,5 +26,7 @@ if (is_array($ev) && ($ev['event'] ?? '') === 'transaction.success') {
         }
     }
 }
+// Toute notification valide (retrait réussi/échoué, règlement…) déclenche aussi la vérification des versements en cours.
+payout_sync_pending(20);
 http_response_code(200);
 echo 'OK';

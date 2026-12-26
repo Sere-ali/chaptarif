@@ -78,7 +78,7 @@ view('admin/header', compact('page', 'nav'));
     <?php foreach ($recent as $b): $x = universe($b['universe']); ?>
       <tr><td><a class="mono" href="/admin/reservation?id=<?= (int) $b['id'] ?>"><?= e($b['ref']) ?></a><small><?= fmt_date($b['created_at'], true) ?></small></td>
       <td><span class="uni-dot" style="--c:<?= $x['color'] ?>"><i></i><?= e($x['short']) ?></span><small><?= e(mb_strimwidth($b['title'], 0, 46, '…')) ?></small></td>
-      <td><?= e($b['uname'] ?: fmt_phone($b['uphone'])) ?></td><td class="num"><?= fcfa($b['total']) ?></td><td><?= status_badge($b['status']) ?></td></tr>
+      <td><?= e($b['uname'] ?: fmt_phone($b['uphone'])) ?></td><td class="num"><?= fcfa($b['total']) ?></td><td><?= booking_badge($b) ?></td></tr>
     <?php endforeach; if (!$recent): ?><tr><td colspan="5" class="muted">Aucune réservation pour l'instant.</td></tr><?php endif; ?>
     </tbody></table></div>
   </div>

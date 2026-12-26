@@ -110,7 +110,7 @@ view('admin/header', compact('page', 'nav'));
         <td><?= e(mb_strimwidth((string) $b['title'], 0, 60, '…')) ?></td>
         <td><?= fmt_date($b['service_date']) ?></td>
         <td class="num"><?= fcfa($b['total']) ?></td><td class="num"><?= fcfa($b['provider_amount']) ?></td>
-        <td><?= status_badge($b['status']) ?></td></tr>
+        <td><?= booking_badge($b) ?></td></tr>
     <?php endforeach; ?>
     </tbody></table></div>
   <?php endif; ?>

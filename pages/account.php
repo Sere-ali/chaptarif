@@ -63,12 +63,12 @@ view('layout/header', compact('title', 'active'));
         <div class="bk-top">
           <span class="sum-ico"><?= $x['emoji'] ?></span>
           <div class="bk-title"><small><?= e($x['name']) ?> · <span class="mono"><?= e($b['ref']) ?></span></small><b><?= e($b['title']) ?></b><small> <?= fmt_date($b['service_date']) ?><?= !empty($d['time']) ? ' à ' . e($d['time']) : '' ?></small></div>
-          <div class="bk-amt"><b><?= fcfa($b['total']) ?></b><?= status_badge($b['status']) ?></div>
+          <div class="bk-amt"><b><?= fcfa($b['total']) ?></b><?= booking_badge($b) ?></div>
         </div>
 
         <?php if ($b['status'] === 'BLOQUE'): ?>
           <div class="bk-escrow">
-            <div class="timeline"><span class="t-done">Payé</span><span class="t-done">Fonds bloqués</span><span class="t-on"><?= in_array($b['universe'], ['cars', 'covoiturage'], true) ? 'Embarquement' : 'Service en cours' ?></span><span>Paiement libéré</span></div>
+            <div class="timeline"><span class="t-done">Payé</span><span class="t-done">Fonds bloqués</span><span class="t-on"><?= in_array($b['universe'], ['cars', 'covoiturage'], true) ? 'Embarquement' : 'Service en cours' ?></span><span>Versement au prestataire</span></div>
             <?php if (in_array($b['universe'], ['cars', 'covoiturage'], true)): ?>
               <a class="btn btn-primary" href="/billet?ref=<?= urlencode($b['ref']) ?>"> Afficher mon E-billet</a>
             <?php else: ?>
