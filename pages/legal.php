@@ -29,11 +29,11 @@ view('layout/header', compact('title', 'desc'));
     <h3>3. Rôle de ChapTarif</h3>
     <p>ChapTarif met en relation. Les services (trajet, ménage, location, coiffure, etc.) sont rendus par des prestataires indépendants, dont l'identité et les pièces justificatives sont vérifiées par notre équipe avant leur ouverture sur la plateforme. ChapTarif n'est pas partie au contrat de prestation entre l'usager et le prestataire, mais encadre le paiement et traite les réclamations comme décrit ci-dessous.</p>
     <h3>4. Prix</h3>
-    <p>Les prix sont affichés à l'avance, en francs CFA, toutes taxes comprises. Le total à payer, comprenant les éventuels frais de service ou de dossier, est affiché avant la validation de votre réservation.</p>
+    <p>Les prix sont affichés à l'avance, en francs CFA, toutes taxes comprises. Le total à payer, comprenant les éventuels frais de gestion, est affiché avant la validation de votre réservation.</p>
     <h3>5. Paiement sous séquestre</h3>
     <p>Les paiements s'effectuent par Mobile Money (Wave, Orange Money, MTN MoMo, Moov). Les sommes reçues par ChapTarif sont conservées sous séquestre. Elles sont reversées au prestataire, déduction faite de la commission de ChapTarif, après votre confirmation de la bonne exécution du service, ou lorsque le prestataire saisit le code de validation que vous lui avez remis. Ne remettez ce code qu'une fois le service terminé.</p>
     <h3>6. Commissions et frais</h3>
-    <p>ChapTarif prélève une commission sur chaque prestation : <?= (int) setting('commission_menage') ?> % pour les services à domicile et la beauté à domicile, <?= (int) setting('commission_immobilier') ?> % pour l'immobilier. Des frais de service de <?= fcfa(setting('cars_service_fee')) ?> par billet s'appliquent aux cars. Ces montants sont inclus dans les prix affichés.</p>
+    <p>ChapTarif prélève une commission sur chaque prestation : <?= (int) setting('commission_menage') ?> % pour les services à domicile et la beauté à domicile, <?= (int) setting('commission_immobilier') ?> % pour l'immobilier. Des frais de gestion de <?= fcfa(setting('cars_service_fee')) ?> par billet s'appliquent aux cars. Ces montants sont inclus dans les prix affichés.</p>
     <h3>7. Garantie Dommage</h3>
     <p>La Garantie Dommage est une option payante pour certains services. Ses conditions sont détaillées sur la page <a href="/garantie-dommage">Garantie Dommage</a>.</p>
     <h3>8. Annulation et remboursement</h3>

@@ -16,8 +16,8 @@ $groups = [
         'commission_location_camion' => 'Location de camion', 'commission_location_vehicule' => 'Location de véhicule', 'commission_chauffeur' => 'Louer un chauffeur', 'commission_coiffeuse' => 'Coiffeuse à domicile',
         'commission_maquilleuse' => 'Maquilleuse à domicile', 'commission_onglerie' => 'Onglerie à domicile',
     ],
-    'Frais & abonnements (F CFA)' => ['dossier_fee' => 'Frais de dossier (automatique sur chaque réservation)', 'cars_service_fee' => 'Frais de service par billet de car', 'sponsor_price' => 'Abonnement « Recommandé » / mois'],
-    'Garantie Dommage (option payante)' => ['garantie_dommage_pct' => 'Garantie ménage et pressing, en % du prix de la prestation', 'service_fee_menage_pct' => 'Frais de service ménage, en % du prix de la prestation'],
+    'Frais & abonnements (F CFA)' => ['dossier_fee' => 'Frais de dossier (0 = supprimés)', 'cars_service_fee' => 'Frais de gestion par billet de car', 'sponsor_price' => 'Abonnement « Recommandé » / mois'],
+    'Garantie Dommage (option payante)' => ['garantie_dommage_pct' => 'Garantie ménage et pressing, en % du prix de la prestation', 'service_fee_menage_pct' => 'Frais de gestion ménage, en % du prix de la prestation'],
     'Support client' => ['support_phone' => 'Téléphone', 'support_email' => 'E-mail'],
     'Informations légales (page « Mentions légales »)' => ['legal_name' => 'Raison sociale / nom de l’entreprise', 'legal_form' => 'Forme juridique (ex. SARL)', 'legal_address' => 'Adresse du siège', 'legal_rccm' => 'N° RCCM (quand disponible)', 'legal_ifu' => 'N° IFU / compte contribuable', 'legal_director' => 'Directeur de la publication', 'legal_artci' => 'N° de déclaration ARTCI (si obtenu)'],
     'Paiement manuel · numéros de réception Mobile Money' => [

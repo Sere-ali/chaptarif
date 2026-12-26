@@ -3,7 +3,7 @@
  * Accès base de données : PostgreSQL (Render, via DATABASE_URL) ou SQLite (local).
  */
 
-const SCHEMA_VERSION = 44; // 41 déjà appliquée en production : ne pas réutiliser
+const SCHEMA_VERSION = 45; // 41 déjà appliquée en production : ne pas réutiliser
 const PROPERTY_TYPES = ['Studio', '1 chambre salon', '2 chambres salon', '3 chambres salon', '4 chambres salon', 'Villa', 'Duplex'];
 
 function db(): PDO
@@ -445,6 +445,12 @@ function db_migrate(): void
                 q('UPDATE chat_messages SET conversation_id = ? WHERE user_id = ? AND conversation_id IS NULL', [$cid, $r['user_id']]);
             }
         } catch (Throwable $e) { error_log('migration conversations: ' . $e->getMessage()); }
+    }
+
+    // v45 : frais de dossier supprimés (demande de la fondatrice) ; il ne reste que les frais de gestion.
+    if ($v > 0 && $v < 45) {
+        q("DELETE FROM settings WHERE key = 'dossier_fee'");
+        q("INSERT INTO settings (key, value) VALUES ('dossier_fee', '0')");
     }
 
     q("DELETE FROM settings WHERE key = 'schema_version'");

@@ -46,7 +46,7 @@ view('admin/header', compact('page', 'nav'));
   </form>
 </div>
 <div class="panel">
-  <div class="panel-h"><h2>Départs programmés</h2><span class="muted small">Frais de service ChapTarif : <?= fcfa(setting('cars_service_fee')) ?> / billet</span></div>
+  <div class="panel-h"><h2>Départs programmés</h2><span class="muted small">Frais de gestion ChapTarif : <?= fcfa(setting('cars_service_fee')) ?> / billet</span></div>
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Compagnie</th><th>Classe</th><th>De</th><th>Vers</th><th>Heure</th><th>Gare</th><th>Durée</th><th>Prix</th><th>Places</th><th>Vendus auj.</th><th>Actif</th><th></th></tr></thead>
     <tbody>

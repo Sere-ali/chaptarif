@@ -89,7 +89,7 @@ function booking_release(array $b, string $by = 'client', string $note = ''): bo
         insert('transactions', [
             'booking_id' => $b['id'], 'provider_id' => $b['provider_id'], 'type' => 'COMMISSION', 'amount' => $rev,
             'method' => 'interne', 'status' => 'ACQUIS', 'reference' => $b['ref'],
-            'note' => 'Commission ChapTarif' . ((int) $b['service_fee'] ? ' + frais de service' : '') . ((int) ($b['discount'] ?? 0) ? ' − réduction ' . $b['discount_code'] : ''), 'created_at' => now(),
+            'note' => 'Commission ChapTarif' . ((int) $b['service_fee'] ? ' + frais de gestion' : '') . ((int) ($b['discount'] ?? 0) ? ' − réduction ' . $b['discount_code'] : ''), 'created_at' => now(),
         ]);
         $prov = $b['provider_id'] ? one('SELECT * FROM providers WHERE id = ?', [$b['provider_id']]) : null;
         $payout = payout_send($prov, (int) $b['provider_amount'], $b['ref']);

@@ -138,8 +138,8 @@
       per.hidden = n < 2; tot.hidden = n < 2;
       if (n >= 2) {
         tot.textContent = 'Total ' + n + ' pers. : ' + fcfa(price * n) + (fee ? ' + ' + fcfa(fee * n) + ' de frais' : '') + (dos ? ' + ' + fcfa(dos) + ' de dossier' : '');
-        if (fee) feeLine.textContent = '+ ' + fcfa(fee) + ' frais de service / personne';
-      } else if (fee) feeLine.textContent = '+ ' + fcfa(fee) + ' frais de service';
+        if (fee) feeLine.textContent = '+ ' + fcfa(fee) + ' frais de gestion / personne';
+      } else if (fee) feeLine.textContent = '+ ' + fcfa(fee) + ' frais de gestion';
     };
     sel.addEventListener('change', upd); upd();
   });
