@@ -77,7 +77,8 @@ function saspay_call(string $method, string $path, ?array $payload = null, int $
 function payment_init(array $b, array $user): array
 {
     if (payment_mode() === 'saspay') {
-        $base = APP_URL ?: ((IS_HTTPS ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
+        // Le client doit revenir sur le domaine où il est connecté (chaptarif.com), pas sur l'adresse technique onrender.com.
+        $base = (APP_URL && !str_contains((string) APP_URL, 'onrender.com')) ? APP_URL : ((IS_HTTPS ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
         // SasPay exige un e-mail ; les clients ChapTarif s'inscrivent avec leur téléphone, d'où une adresse technique sans boîte de réception.
         $email = filter_var((string) ($user['email'] ?? ''), FILTER_VALIDATE_EMAIL) ?: 'client-' . (int) ($user['id'] ?? 0) . '@chaptarif.com';
         $res = saspay_call('POST', 'checkout-sessions/', [
@@ -105,19 +106,30 @@ function payment_verify(array $b): bool
 {
     if (payment_mode() === 'saspay') {
         $id = (string) ($b['payment_ref'] ?? '');
-        if ($id === '' || str_starts_with($id, 'EN_ATTENTE')) return false;
+        if ($id === '' || str_starts_with($id, 'EN_ATTENTE') || str_starts_with($id, 'SP-')) return false;
         $res = saspay_call('GET', 'checkout-sessions/' . rawurlencode($id) . '/status/');
         $d = $res['data'] ?? [];
-        $paid = !empty($res['success']) && strtoupper((string) ($d['status'] ?? '')) === 'SUCCESS';
-        if ($paid && isset($d['currency']) && strtoupper((string) $d['currency']) !== 'XOF') {
+        if (empty($res['success'])) { error_log('SasPay verify error: ' . json_encode($res)); return false; }
+        // Résultat réel : session PAID (ancien libellé SUCCESS accepté) ou paiement SUCCESS.
+        $st = strtoupper((string) ($d['status'] ?? ''));
+        $tx = strtoupper((string) ($d['transaction_status'] ?? ''));
+        $paid = in_array($st, ['PAID', 'SUCCESS', 'COMPLETED'], true) || $tx === 'SUCCESS';
+        if (!$paid) { error_log('SasPay verify ' . $b['ref'] . ' : statut ' . ($st ?: '?') . '/' . ($tx ?: '?')); return false; }
+        if (isset($d['currency']) && strtoupper((string) $d['currency']) !== 'XOF') {
             security_event('paiement.devise_incoherente', 'critical', $b['ref'] . ' : devise ' . $d['currency']);
             return false;
         }
-        if ($paid && isset($d['amount']) && (float) $d['amount'] + 0.5 < (float) $b['total']) {
-            security_event('paiement.montant_incoherent', 'critical', $b['ref'] . ' : payé ' . $d['amount'] . ' F au lieu de ' . (int) $b['total'] . ' F');
+        // Montant : on accepte si l'une des valeurs renvoyées couvre le total (le client peut payer des frais en plus ; seul le net doit couvrir le prix).
+        $am = is_array($d['amounts'] ?? null) ? $d['amounts'] : [];
+        $vals = [];
+        foreach ([$am['requested'] ?? null, $am['net'] ?? null, $d['net_amount'] ?? null, $d['amount'] ?? null, $am['charged'] ?? null, $d['debited_amount'] ?? null] as $v) {
+            if (is_numeric($v)) $vals[] = (float) $v;
+        }
+        if ($vals && max($vals) + 0.5 < (float) $b['total']) {
+            security_event('paiement.montant_incoherent', 'critical', $b['ref'] . ' : payé ' . max($vals) . ' F au lieu de ' . (int) $b['total'] . ' F');
             return false;
         }
-        return $paid;
+        return true;
     }
     // Mode manuel / simulation : un paiement n'est confirmé que par un administrateur.
     return false;

@@ -17,6 +17,11 @@ if (is_post()) {
         if (mb_strlen($reason) < 10) flash('error', 'Décrivez le problème en quelques mots (10 caractères minimum).');
         elseif (booking_dispute($b, $reason)) flash('warn', 'Réclamation enregistrée. Le paiement est gelé : notre équipe vous contacte sous 24h.');
     } elseif ($act === 'pay' && $b['status'] === 'EN_ATTENTE_PAIEMENT') {
+        // Déjà payé chez SasPay mais pas encore enregistré : on le constate au lieu de faire repayer le client.
+        if (payment_mode() === 'saspay' && payment_verify($b)) {
+            booking_mark_paid($b, 'SP-' . $b['payment_ref']);
+            redirect('/compte?ref=' . urlencode($b['ref']) . '&paid=1');
+        }
         $init = payment_init($b, $u);
         if ($init['ok']) redirect($init['url']);
         flash('error', $init['error']);
@@ -26,6 +31,12 @@ if (is_post()) {
     redirect('/compte?ref=' . urlencode($b['ref']));
 }
 
+// Filet de sécurité : un paiement SasPay réussi mais pas encore enregistré (notification manquée) est constaté ici.
+if (payment_mode() === 'saspay') {
+    foreach (all("SELECT * FROM bookings WHERE user_id = ? AND status = 'EN_ATTENTE_PAIEMENT' AND payment_ref IS NOT NULL AND payment_ref <> '' AND created_at > ? ORDER BY id DESC LIMIT 3", [$u['id'], date('Y-m-d H:i:s', time() - 3 * 86400)]) as $pb) {
+        if (payment_verify($pb)) booking_mark_paid($pb, 'SP-' . $pb['payment_ref']);
+    }
+}
 $bookings = all("SELECT b.*, p.name AS provider_name FROM bookings b LEFT JOIN providers p ON p.id = b.provider_id WHERE b.user_id = ? AND b.status <> 'ANNULE' ORDER BY b.id DESC LIMIT 100", [$u['id']]);
 $hl = (string) ($_GET['ref'] ?? '');
 $title = 'Mes réservations';
