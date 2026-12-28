@@ -34,7 +34,7 @@ if (is_post() && $mine) {
     $pid = (int) ($_POST['provider_id'] ?? 0);
     if (!in_array($pid, $ids, true)) { flash('error', 'Profil introuvable.'); redirect('/espace-prestataire'); }
     $act = (string) ($_POST['action'] ?? '');
-    $back = '/espace-prestataire#p' . $pid;
+    $back = '/espace-prestataire?vue=activites&espace=' . $pid;
 
     if ($act === 'profile') {
         $data = [
@@ -55,11 +55,11 @@ if (is_post() && $mine) {
         update('providers', $pid, $data);
         audit('provider.self_update', 'provider#' . $pid);
         flash('success', 'Profil enregistré.');
-        redirect('/espace-prestataire?vue=profil');
+        redirect('/espace-prestataire?vue=parametres&espace=' . $pid);
     } elseif ($act === 'docs') {
         // Dossier d'inscription : tant qu'il n'est pas validé, le prestataire peut ajouter ou remplacer ses pièces.
         $pv = one('SELECT * FROM providers WHERE id = ?', [$pid]);
-        if ($pv['kyc_status'] === 'verified') { flash('error', 'Votre dossier est déjà validé : pour changer une pièce, écrivez-nous via le chat.'); redirect('/espace-prestataire?vue=profil#dossier'); }
+        if ($pv['kyc_status'] === 'verified') { flash('error', 'Votre dossier est déjà validé : pour changer une pièce, écrivez-nous via le chat.'); redirect('/espace-prestataire?vue=documents&espace=' . $pid); }
         $pd = provider_docs($pv); $DL = kyc_doc_labels(); $n = 0; $upd = [];
         foreach (kyc_docs_required($pv['universe']) as $dk) {
             if (empty($_FILES[$dk]['name'])) continue;
@@ -80,7 +80,19 @@ if (is_post() && $mine) {
             audit('provider.docs_update', $pv['name'] . ' #' . $pid, ['documents' => $n]);
             flash('success', $n > 1 ? $n . ' documents enregistrés. Notre équipe vérifie votre dossier.' : 'Document enregistré. Notre équipe vérifie votre dossier.');
         } elseif (!has_flash('error')) flash('error', 'Choisissez au moins un document à envoyer.');
-        redirect('/espace-prestataire?vue=profil#dossier');
+        redirect('/espace-prestataire?vue=documents&espace=' . $pid);
+    } elseif ($act === 'unavail_add') {
+        $f = (string) ($_POST['date_from'] ?? ''); $t2 = (string) ($_POST['date_to'] ?? '') ?: $f;
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $f) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $t2) || $t2 < $f) { flash('error', 'Choisissez une période valide (la fin ne peut pas précéder le début).'); redirect('/espace-prestataire?vue=disponibilite&espace=' . $pid); }
+        if ((int) val('SELECT COUNT(*) FROM provider_unavail WHERE provider_id = ?', [$pid]) >= 60) { flash('error', 'Maximum 60 périodes : supprimez les plus anciennes.'); redirect('/espace-prestataire?vue=disponibilite&espace=' . $pid); }
+        insert('provider_unavail', ['provider_id' => $pid, 'date_from' => $f, 'date_to' => $t2, 'note' => mb_substr(trim((string) ($_POST['note'] ?? '')), 0, 80), 'created_at' => now()]);
+        audit('provider.unavail_add', 'provider#' . $pid, "$f → $t2");
+        flash('success', 'Période d’indisponibilité enregistrée.');
+        redirect('/espace-prestataire?vue=disponibilite&espace=' . $pid);
+    } elseif ($act === 'unavail_del') {
+        q('DELETE FROM provider_unavail WHERE id = ? AND provider_id = ?', [(int) ($_POST['id'] ?? 0), $pid]);
+        flash('success', 'Période supprimée.');
+        redirect('/espace-prestataire?vue=disponibilite&espace=' . $pid);
     } elseif ($act === 'svc_save') {
         $sid = (int) ($_POST['service_id'] ?? 0);
         $old = $sid ? one('SELECT * FROM provider_services WHERE id = ? AND provider_id = ?', [$sid, $pid]) : null;
@@ -125,149 +137,150 @@ $active = 'pro';
 $editId = (int) ($_GET['edit'] ?? 0);
 $vue = (string) ($_GET['vue'] ?? '');
 $providerMode = true;
-// Plusieurs espaces : accueil avec la liste « Mes espaces prestataires », puis la page de l'espace choisi.
-$espaceId = (int) ($_GET['espace'] ?? 0);
 $mineIds = array_map(fn($p) => (int) $p['id'], $mine);
-if ($espaceId && in_array($espaceId, $mineIds, true)) $_SESSION['pro_espace'] = $espaceId; else $espaceId = 0;
+$espaceId = (int) ($_GET['espace'] ?? 0);
+if ($espaceId && in_array($espaceId, $mineIds, true)) $_SESSION['pro_espace'] = $espaceId; else $espaceId = (int) ($_SESSION['pro_espace'] ?? 0);
+if (!in_array($espaceId, $mineIds, true)) $espaceId = $mineIds[0] ?? 0;
+$p = null; foreach ($mine as $mp) if ((int) $mp['id'] === $espaceId) $p = $mp;
 $multi = count($mine) > 1;
-$listHome = $multi && $vue === '' && !$espaceId;
-if ($listHome) unset($_SESSION['pro_espace']);
-$selId = (int) ($_SESSION['pro_espace'] ?? 0);
-$showMine = $mine;
-if ($multi && !$listHome && $selId && in_array($selId, $mineIds, true)) $showMine = array_values(array_filter($mine, fn($p) => (int) $p['id'] === $selId));
-if ($listHome) $showMine = [];
+$isTransport = $p && in_array($p['universe'], domaine('transport')['keys'], true);
+$inIds = $mineIds ? implode(',', $mineIds) : '0';
+$mois = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+$fd = fn($d) => $d ? (int) date('j', strtotime((string) $d)) . ' ' . $mois[(int) date('n', strtotime((string) $d)) - 1] . ' ' . date('Y', strtotime((string) $d)) : '';
+$ico = fn($n) => [
+    'cal' => '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+    'coins' => '<svg viewBox="0 0 24 24"><ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7M3 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3"/><path d="M15 5.3c3 .2 6 1.4 6 2.9v9c0 1.7-2.7 3-6 3"/></svg>',
+    'layers' => '<svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5M3 17.5l9 5 9-5" opacity=".0"/><path d="m3 12.5 9 5 9-5"/></svg>',
+    'gear' => '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    'doc' => '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',
+    'shop' => '<svg viewBox="0 0 24 24"><path d="M4 9 5.5 4h13L20 9M4 9v11h16V9M4 9c0 1.7 1.3 2.5 2.7 2.5S9.3 10.7 9.3 9c0 1.700 1.300 2.500 2.700 2.500s2.700-.8 2.700-2.500c0 1.700 1.300 2.500 2.700 2.500S20 10.700 20 9"/><path d="M9.500 20v-4.500h5V20"/></svg>',
+][$n] ?? '';
+$chev = '<svg class="psn-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+$proUnread = $mine ? (int) val("SELECT COUNT(*) FROM chat_messages WHERE user_id = ? AND sender = 'admin' AND read_by_user = 0", [$me['id']]) : 0;
+$vues = ['', 'reservations', 'profil', 'revenus', 'activites', 'disponibilite', 'parametres', 'documents'];
+if (!in_array($vue, $vues, true)) $vue = '';
 view('layout/header', compact('title', 'active', 'providerMode'));
 ?>
-<section class="section-tight ps">
+<section class="section-tight ps psn">
   <div class="container" style="max-width:900px">
-    <?php $proUnread = $mine ? (int) val("SELECT COUNT(*) FROM chat_messages WHERE user_id = ? AND sender = 'admin' AND read_by_user = 0", [$me['id']]) : 0; ?>
     <?php if (!$mine): ?>
       <div class="card"><h2 class="h3">Vous n'êtes pas encore prestataire</h2>
         <p>Aucun dossier n'est associé au numéro <b><?= e(fmt_phone($me['phone'])) ?></b>. Déposez votre candidature (gratuite), puis revenez ici.</p>
         <a class="btn btn-primary" href="/devenir-prestataire">Devenir prestataire</a></div>
-    <?php endif; ?>
-
-    <?php if ($listHome):
-        $allIds = $mineIds; $in = implode(',', $allIds);
-        $bkAll = one("SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN status = 'VALIDE' THEN 1 ELSE 0 END),0) AS ok, COALESCE(SUM(CASE WHEN status = 'EN_LITIGE' OR COALESCE(dispute_reason, '') <> '' THEN 1 ELSE 0 END),0) AS lit FROM bookings WHERE provider_id IN ($in) AND paid_at IS NOT NULL");
-        $recentAll = all("SELECT b.id, b.ref, b.title, b.status, b.service_date, b.provider_id FROM bookings b WHERE b.provider_id IN ($in) AND b.paid_at IS NOT NULL ORDER BY b.id DESC LIMIT 3");
-        $uByP = []; foreach ($mine as $mp) $uByP[(int) $mp['id']] = $U[$mp['universe']] ?? ['name' => $mp['universe'], 'emoji' => '']; ?>
-    <div class="pmh">
-      <h1 class="pmh-hi">Bonjour <span>👋</span></h1>
-      <h2 class="pmh-t"><i></i>Mes espaces prestataires</h2>
-      <?php foreach ($mine as $mp): $mx = $uByP[(int) $mp['id']]; $mlive = $mp['kyc_status'] === 'verified' && (int) $mp['active'] === 1;
-            $mimg = !empty($mx['img']) ? img($mx['img'], 'w_300,h_240,c_fill,q_auto,f_auto') : ''; ?>
-        <a class="pmh-sp" href="/espace-prestataire?espace=<?= (int) $mp['id'] ?>">
-          <?php if ($mimg): ?><img src="<?= e($mimg) ?>" alt="" loading="lazy"><?php else: ?><span class="pmh-emo"><?= $mx['emoji'] ?></span><?php endif; ?>
-          <span class="pmh-b"><b><?= e($mp['name']) ?></b><small><?= e($mx['short'] ?? $mx['name']) ?> · <?= e($mp['commune']) ?></small>
-            <span class="pmh-row">
-            <?php if ($mlive): ?><em class="pmh-ok">✓ Profil validé</em><?php elseif ($mp['kyc_status'] === 'rejected'): ?><em class="pmh-ko">⚠ À corriger</em><?php else: ?><em class="pmh-wait">🕒 En attente</em><?php endif; ?>
-            <span class="pmh-go">Voir mon espace →</span></span></span>
-        </a>
-      <?php endforeach; ?>
-      <h2 class="pmh-t"><i></i>Mon activité</h2>
-      <div class="pmh-st">
-        <div class="a"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1F7A4D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><b>Réservations</b><strong><?= (int) $bkAll['n'] ?></strong></div>
-        <div class="b"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1D5FD1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><b>Prestations terminées</b><strong><?= (int) $bkAll['ok'] ?></strong></div>
-        <div class="c"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#E8970C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><b>Litiges / Réclamations</b><strong><?= (int) $bkAll['lit'] ?></strong></div>
-      </div>
-      <div class="pmh-rh"><h2 class="pmh-t"><i></i>Dernières réservations</h2><a href="/espace-prestataire?vue=reservations">Voir tout →</a></div>
-      <?php if (!$recentAll): ?><p class="pmh-empty">📅 Aucune réservation pour le moment.</p><?php endif; ?>
-      <?php foreach ($recentAll as $b): $bx = $uByP[(int) $b['provider_id']] ?? ['emoji' => '']; ?>
-        <a class="pm-bk pmh-bk" href="/espace-prestataire?vue=reservations#b<?= (int) $b['id'] ?>"><i><?= $bx['emoji'] ?></i><span><b>N° <?= e($b['ref']) ?></b><small><?= e($b['title']) ?><?= $b['service_date'] ? ' · ' . e(date('d/m/Y', strtotime((string) $b['service_date']))) : '' ?></small></span><?= booking_badge($b) ?><em>›</em></a>
-      <?php endforeach; ?>
-      <a class="pm-switch" href="/compte" style="margin-top:18px"><span>🛍️</span><b>Passer à mon espace client<small>Réserver un service, voir mes commandes</small></b><em>›</em></a>
-    </div>
-    <?php endif; ?>
-    <?php if ($multi && !$listHome && $vue === ''): ?><p><a class="btn btn-ghost btn-sm" href="/espace-prestataire">← Mes espaces</a></p><?php endif; ?>
-
-    <?php foreach ($showMine as $p):
-        $x = $U[$p['universe']] ?? ['name' => $p['universe'], 'emoji' => ''];
-        $live = $p['kyc_status'] === 'verified' && (int) $p['active'] === 1;
-        $svcs = all('SELECT * FROM provider_services WHERE provider_id = ? ORDER BY sort, id', [$p['id']]);
-        $nOn = count(array_filter($svcs, fn($s) => $s['status'] === 'approved' && $s['active']));
-        $nPend = count(array_filter($svcs, fn($s) => $s['status'] === 'pending'));
-        $nRej = count(array_filter($svcs, fn($s) => $s['status'] === 'rejected'));
-        $isTransport = in_array($p['universe'], domaine('transport')['keys'], true);
-        $edit = $editId ? one('SELECT * FROM provider_services WHERE id = ? AND provider_id = ?', [$editId, $p['id']]) : null;
-        // Seules les réservations payées par le client ; du client, le prestataire ne voit que le nom et l'adresse.
-        $recent = all('SELECT b.id, b.ref, b.title, b.status, b.created_at, b.service_date, b.details, b.provider_amount, u.name AS cname FROM bookings b LEFT JOIN users u ON u.id = b.user_id WHERE b.provider_id = ? AND b.paid_at IS NOT NULL ORDER BY b.id DESC LIMIT 20', [$p['id']]);
-        $pub = '/' . str_replace('_', '-', $p['universe']);
-    ?>
-    <?php
-      $uImg = !empty($x['img']) ? img($x['img'], 'w_300,h_240,c_fill,q_auto,f_auto') : '';
-      $hasAds = count($svcs) > 0;
-      $bk = one("SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN status = 'VALIDE' THEN 1 ELSE 0 END),0) AS ok FROM bookings WHERE provider_id = ? AND paid_at IS NOT NULL", [$p['id']]);
-    ?>
-    <?php if ($vue === ''): ?>
-    <div class="pm-banner" id="p<?= (int) $p['id'] ?>">
-      <div><h1>Bonjour <?= e($p['name']) ?> 👋</h1><p>Votre espace <?= e($x['short'] ?? $x['name']) ?> sur ChapTarif.</p><a class="pm-cli" href="/compte">🛍️ Espace client →</a></div>
-      <?php if ($uImg): ?><img src="<?= e($uImg) ?>" alt="" loading="lazy"><?php else: ?><span class="pm-emo"><?= $x['emoji'] ?></span><?php endif; ?>
-    </div>
-
-    <div class="pm-card pm-me">
-      <?= avatar($p, 'lg') ?>
-      <div class="pm-me-id"><b><?= e($p['name']) ?></b><?php if (provider_code($p)): ?><span class="pm-code">Prestataire <?= e(provider_code($p)) ?></span><?php endif; ?><small><?= e($x['name']) ?> · <?= e($p['commune']) ?></small></div>
-      <div class="pm-me-r">
-        <?php if ($live): ?><span class="pm-ok">✓ Profil validé</span><a href="/profil-prestataire?id=<?= (int) $p['id'] ?>">Voir ma page →</a>
-        <?php elseif ($p['kyc_status'] === 'rejected'): ?><span class="pm-ko">⚠ À corriger</span><a href="/espace-prestataire?vue=profil#dossier">Mon dossier →</a>
-        <?php else: ?><span class="pm-wait">⏳ En vérification</span><a href="/espace-prestataire?vue=profil#dossier">Mon dossier →</a><?php endif; ?>
-      </div>
-    </div>
-
-    <?php if (!$live && $p['kyc_status'] !== 'rejected'): ?>
-    <ol class="pro-steps">
-      <li class="done"><i>✓</i><span><b>Inscription envoyée</b><small>Merci de votre confiance</small></span></li>
-      <li class="now"><i>2</i><span><b>Vérification</b><small>Sous 24 à 48 h</small></span></li>
-      <li><i>3</i><span><b>Profil en ligne</b><small>Vos offres sont déjà enregistrées</small></span></li>
-      <li><i>4</i><span><b>Vos premiers clients</b><small>Recevez des réservations</small></span></li>
-    </ol>
-    <?php endif; ?>
-
-    <div class="pm-card">
-      <h2 class="pm-h"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1F7A4D" stroke-width="2.2" stroke-linecap="round"><path d="M4 20v-5M10 20V9M16 20v-8M21 20V4"/></svg>Mon activité</h2>
-      <div class="pm-stats">
-        <div class="s1"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1F7A4D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><b><?= (int) $bk['n'] ?></b><small>Réservations</small></div>
-        <div class="s2"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#7C4DDB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><b><?= (int) $bk['ok'] ?></b><small>Prestations terminées</small></div>
-        <div class="s3"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#E8590C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h14"/><path d="m5 7-3 7a3.5 3.5 0 0 0 6 0zM19 7l-3 7a3.5 3.5 0 0 0 6 0z"/></svg><b><?= (int) val("SELECT COUNT(*) FROM bookings WHERE provider_id = ? AND paid_at IS NOT NULL AND (status = 'EN_LITIGE' OR COALESCE(dispute_reason, '') <> '')", [$p['id']]) ?></b><small>Litiges / Réclamations</small></div>
-      </div>
-    </div>
-
-    <div class="pm-card">
-      <div class="pm-h2"><h2 class="pm-h"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1F7A4D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Dernières réservations</h2><a href="/espace-prestataire?vue=reservations">Tout voir →</a></div>
-      <?php if (!$recent): ?><p class="muted" style="margin:10px 4px">Pas encore de réservation. Elles apparaîtront ici dès qu'un client réservera.</p><?php endif; ?>
-      <?php foreach (array_slice($recent, 0, 3) as $b): $d = json_decode((string) ($b['details'] ?? ''), true) ?: []; ?>
-        <a class="pm-bk" href="/espace-prestataire?vue=reservations#b<?= (int) $b['id'] ?>"><i><?= $x['emoji'] ?></i><span><b>N° <?= e($b['ref']) ?></b><small><?= e($b['title']) ?><?= $b['service_date'] ? ' · ' . e(date('d/m/Y', strtotime((string) $b['service_date']))) : '' ?></small></span><?= booking_badge($b) ?><em>›</em></a>
-      <?php endforeach; ?>
-    </div>
-    <?php else: ?>
-    <p><a class="btn btn-ghost btn-sm" href="/espace-prestataire">← Accueil</a></p>
-    <?php endif; ?>
-
-    <div class="card pro-card mt">
-      <?php if ($vue !== 'profil'): ?>
-      <?php if ($vue === ''): ?>
-      <?php if ($p['universe'] === 'immobilier'):
-        $visits = all("SELECT v.*, u.name AS uname, ps.title AS stitle FROM visit_requests v JOIN users u ON u.id = v.user_id JOIN provider_services ps ON ps.id = v.service_id WHERE v.provider_id = ? ORDER BY v.id DESC LIMIT 30", [$p['id']]); ?>
-      <h3 class="h4 mt" id="visites">Demandes de visite</h3>
-      <?php if (!$visits): ?><p class="muted">Aucune demande pour le moment.</p><?php else: foreach ($visits as $v): ?>
-        <div class="ps-ad"><b><?= e($v['stitle']) ?></b><br><?= e(date('d/m/Y', strtotime($v['visit_date']))) ?> à <?= e($v['visit_time']) ?> · <?= e($v['uname']) ?><?php if ($v['message']): ?><br><small class="muted"><?= e($v['message']) ?></small><?php endif; ?></div>
-      <?php endforeach; endif; endif; ?>
-
-<?php endif; if ($vue === 'reservations'): ?>
-        <h3 class="h4"> Mes réservations</h3><?php if (!$recent): ?><p class="muted">Aucune réservation pour l'instant.</p><?php endif; ?>
-      <?php if ($recent): ?>
-        <?php foreach ($recent as $b): $d = json_decode((string) ($b['details'] ?? ''), true) ?: []; ?><div class="prov-mini" id="b<?= (int) $b['id'] ?>"><div><b><?= e($b['title']) ?></b>
-          <small><?= e($b['ref']) ?><?= $b['service_date'] ? ' · le ' . e(date('d/m/Y', strtotime((string) $b['service_date']))) . (!empty($d['time']) ? ' à ' . e($d['time']) : '') : '' ?></small>
-          <small class="pm-client">👤 <?= e($b['cname'] ?: 'Client') ?><?php if (!empty($d['address']) || !empty($d['zone'])): ?> · 📍 <?= e(trim(($d['address'] ?? '') . (!empty($d['zone']) && empty($d['address']) ? $d['zone'] : ''))) ?><?php endif; ?></small>
-          <small>Pour vous : <b><?= fcfa($b['provider_amount']) ?></b></small></div><div class="prov-mini-r"><?= booking_badge($b) ?><?php if ($b['status'] !== 'EN_ATTENTE_PAIEMENT'): ?><a class="btn btn-soft btn-xs" href="/chat?pro=1&amp;client=<?= (int) $b['id'] ?>">✉️ Écrire au client</a><?php endif; ?></div></div><?php endforeach; ?>
-      <?php endif; ?>
+    <?php elseif ($vue === ''): ?>
+      <h1 class="psn-hi">Bonjour,<br><?= e($p['name']) ?> <span>👋</span></h1>
+      <p class="psn-sub">Gérez vos réservations, vos prestations et vos revenus sur ChapTarif.</p>
+      <a class="psn-card psn-g" href="/espace-prestataire?vue=reservations"><i class="psn-ic"><?= $ico('cal') ?></i><span><b>Mes réservations</b><small>Consulter et gérer mes réservations</small></span><?= $chev ?></a>
+      <a class="psn-card" href="/espace-prestataire?vue=revenus"><i class="psn-ic psn-y"><?= $ico('coins') ?></i><span><b>Mes revenus</b><small>Suivre mes gains et versements</small></span><?= $chev ?></a>
+      <?php if ($p['kyc_status'] !== 'verified'): ?>
+        <a class="psn-note" href="/espace-prestataire?vue=documents"><?= $p['kyc_status'] === 'rejected' ? '⚠ Votre dossier est à corriger : voir mes documents →' : '⏳ Votre dossier est en cours de vérification (24 à 48 h) →' ?></a>
       <?php endif; ?>
 
-      <?php endif; ?>
+    <?php elseif ($vue === 'reservations'):
+        $all = all("SELECT b.id, b.ref, b.title, b.status, b.service_date, b.details, b.provider_amount, b.provider_id, u.name AS cname, pr.universe, pr.commune FROM bookings b JOIN providers pr ON pr.id = b.provider_id LEFT JOIN users u ON u.id = b.user_id WHERE b.provider_id IN ($inIds) AND b.paid_at IS NOT NULL ORDER BY COALESCE(b.service_date, '9999') ASC, b.id DESC LIMIT 200");
+        $today = date('Y-m-d'); $groups = ['avenir' => [], 'cours' => [], 'finies' => []];
+        foreach ($all as $b) {
+            if (in_array($b['status'], ['VALIDE', 'REMBOURSE', 'ANNULE'], true)) $groups['finies'][] = $b;
+            elseif ($b['status'] === 'EN_LITIGE' || ($b['service_date'] && substr((string) $b['service_date'], 0, 10) <= $today)) $groups['cours'][] = $b;
+            else $groups['avenir'][] = $b;
+        }
+        $groups['finies'] = array_reverse($groups['finies']);
+        $t = in_array($_GET['t'] ?? '', ['avenir', 'cours', 'finies'], true) ? $_GET['t'] : ($groups['avenir'] ? 'avenir' : ($groups['cours'] ? 'cours' : 'avenir'));
+        $cnt = fn($k) => count($groups[$k]); ?>
+      <h1 class="psn-h1">Mes réservations</h1>
+      <div class="psn-tabs">
+        <a class="<?= $t === 'avenir' ? 'on' : '' ?>" href="?vue=reservations&amp;t=avenir">À venir (<?= $cnt('avenir') ?>)</a>
+        <a class="<?= $t === 'cours' ? 'on' : '' ?>" href="?vue=reservations&amp;t=cours">En cours (<?= $cnt('cours') ?>)</a>
+        <a class="<?= $t === 'finies' ? 'on' : '' ?>" href="?vue=reservations&amp;t=finies">Terminées</a>
+      </div>
+      <?php if (!$groups[$t]): ?><p class="psn-empty">Aucune réservation dans cette catégorie pour le moment.</p><?php endif; ?>
+      <?php foreach ($groups[$t] as $b): $d = json_decode((string) ($b['details'] ?? ''), true) ?: []; $bx = $U[$b['universe']] ?? ['emoji' => '']; $lit = $b['status'] === 'EN_LITIGE';
+            $where = trim((string) ($d['address'] ?? '') ?: ((string) ($d['zone'] ?? '') ?: (string) $b['commune'])); ?>
+        <div class="psn-bk" id="b<?= (int) $b['id'] ?>">
+          <i class="psn-ic"><?= ($bx['emoji'] ?? '') !== '' ? $bx['emoji'] : $ico('cal') ?></i>
+          <div class="psn-bk-b">
+            <b><?= e($b['title']) ?></b>
+            <small><?= $ico('cal') ?><?= $b['service_date'] ? e($fd($b['service_date'])) . (!empty($d['time']) ? ' · ' . e($d['time']) : '') : 'Date à confirmer' ?></small>
+            <small><svg viewBox="0 0 24 24"><path d="M12 21s7-6.100 7-11a7 7 0 1 0-14 0c0 4.900 7 11 7 11z"/><circle cx="12" cy="10" r="2.500"/></svg><?= e($where) ?></small>
+            <small class="psn-cl">👤 <?= e($b['cname'] ?: 'Client') ?> · Pour vous : <b><?= fcfa($b['provider_amount']) ?></b> · N° <?= e($b['ref']) ?></small>
+            <span class="psn-bk-f">
+              <?php if ($t === 'finies'): ?><?= booking_badge($b) ?>
+              <?php elseif ($lit): ?><span class="psn-ok psn-wait">⚠ En vérification</span>
+              <?php else: ?><span class="psn-ok">✓ Confirmée</span><?php endif; ?>
+              <a class="psn-msg" href="/chat?pro=1&amp;client=<?= (int) $b['id'] ?>">✉️ Écrire au client</a>
+            </span>
+          </div>
+        </div>
+      <?php endforeach; ?>
 
-      <?php if ($vue === 'profil'): ?>
-      <h3 class="h4" id="profil">Mon profil</h3>
+    <?php elseif ($vue === 'profil'): $acts = []; foreach ($mine as $mp) $acts[] = ($U[$mp['universe']]['short'] ?? $U[$mp['universe']]['name'] ?? $mp['universe']); ?>
+      <h1 class="psn-h1">Mon profil</h1>
+      <p class="psn-sub" style="margin-top:-4px">Gérez vos informations, vos activités et votre compte.</p>
+      <a class="psn-me" href="<?= ($p['kyc_status'] === 'verified' && (int) $p['active'] === 1) ? '/profil-prestataire?id=' . (int) $p['id'] : '/espace-prestataire?vue=documents' ?>"><i><?= $ico('shop') ?></i><span><b><?= e($p['name']) ?></b><small><?= $multi ? 'Prestataire multiprestations' : e($U[$p['universe']]['name'] ?? 'Prestataire') ?><?php if (provider_code($p)): ?> · <?= e(provider_code($p)) ?><?php endif; ?></small></span><?= $chev ?></a>
+      <a class="psn-row" href="/espace-prestataire?vue=activites"><i><?= $ico('layers') ?></i><span><b>Mes activités</b><small><?= e(implode(', ', array_slice($acts, 0, 3))) ?><?= count($acts) > 3 ? '…' : '' ?></small></span><?= $chev ?></a>
+      <a class="psn-row" href="/espace-prestataire?vue=disponibilite"><i><?= $ico('cal') ?></i><span><b>Ma disponibilité</b><small>Définir mes périodes (disponible / indisponible)</small></span><?= $chev ?></a>
+      <a class="psn-row" href="/espace-prestataire?vue=revenus"><i><?= $ico('coins') ?></i><span><b>Mes revenus</b><small>Gains, prestations et versements</small></span><?= $chev ?></a>
+      <a class="psn-row" href="/espace-prestataire?vue=parametres"><i><?= $ico('gear') ?></i><span><b>Paramètres</b><small>Compte, notifications, sécurité</small></span><?= $chev ?></a>
+      <a class="psn-row" href="/espace-prestataire?vue=documents"><i><?= $ico('doc') ?></i><span><b>Mes documents</b><small>Pièces et justificatifs</small></span><?= $chev ?></a>
+
+    <?php elseif ($vue === 'revenus'):
+        $sum = fn($st) => (int) val("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE type = 'REVERSEMENT' AND provider_id IN ($inIds) AND status IN ($st)");
+        $verse = $sum("'EFFECTUE'"); $encours = $sum("'EN_COURS','A_VIRER'"); $echec = $sum("'ECHEC'");
+        $attente = (int) val("SELECT COALESCE(SUM(provider_amount),0) FROM bookings WHERE provider_id IN ($inIds) AND paid_at IS NOT NULL AND status IN ('BLOQUE','EN_LITIGE')");
+        $done = all("SELECT b.id, b.ref, b.title, b.status, b.service_date, b.provider_amount FROM bookings b WHERE b.provider_id IN ($inIds) AND b.paid_at IS NOT NULL AND b.status IN ('VALIDE','BLOQUE','EN_LITIGE') ORDER BY b.id DESC LIMIT 30"); ?>
+      <a class="psn-back" href="/espace-prestataire">← Accueil</a>
+      <h1 class="psn-h1">Mes revenus</h1>
+      <div class="psn-kpi">
+        <div class="k1"><small>Fonds versés</small><b><?= fcfa($verse) ?></b></div>
+        <div class="k2"><small>Versement en cours</small><b><?= fcfa($encours) ?></b></div>
+        <div class="k3"><small>En attente de validation</small><b><?= fcfa($attente) ?></b></div>
+        <?php if ($echec): ?><div class="k4"><small>Échec du versement</small><b><?= fcfa($echec) ?></b></div><?php endif; ?>
+      </div>
+      <p class="psn-fine">Vous recevez le prix de la prestation moins la commission ChapTarif, sur votre Mobile Money, dès que le client valide la prestation. « Fonds versés » n’apparaît qu’après confirmation du transfert.</p>
+      <h2 class="psn-h2">Détail</h2>
+      <?php if (!$done): ?><p class="psn-empty">Pas encore de revenus.</p><?php endif; ?>
+      <?php foreach ($done as $b): ?>
+        <a class="psn-line" href="/espace-prestataire?vue=reservations#b<?= (int) $b['id'] ?>"><span><b><?= e($b['title']) ?></b><small>N° <?= e($b['ref']) ?><?= $b['service_date'] ? ' · ' . e($fd($b['service_date'])) : '' ?></small></span><span class="psn-line-r"><b><?= fcfa($b['provider_amount']) ?></b><?= booking_badge($b) ?></span></a>
+      <?php endforeach; ?>
+
+    <?php elseif ($vue === 'activites'): ?>
+      <?= '<a class="psn-back" href="/espace-prestataire?vue=profil">← Profil</a>' ?>
+      <h1 class="psn-h1">Mes activités</h1>
+      <?php foreach ($mine as $mp): $mx = $U[$mp['universe']] ?? ['name' => $mp['universe'], 'emoji' => '']; $live = $mp['kyc_status'] === 'verified' && (int) $mp['active'] === 1;
+            $svcs = all('SELECT * FROM provider_services WHERE provider_id = ? ORDER BY sort, id', [$mp['id']]); ?>
+        <div class="psn-act">
+          <div class="psn-act-h"><i class="psn-ic"><?= ($mx['emoji'] ?? '') !== '' ? $mx['emoji'] : $ico('layers') ?></i><span><b><?= e($mp['name']) ?></b><small><?= e($mx['short'] ?? $mx['name']) ?> · <?= e($mp['commune']) ?></small></span>
+            <?php if ($live): ?><em class="psn-ok">✓ Validé</em><?php elseif ($mp['kyc_status'] === 'rejected'): ?><em class="psn-ok psn-ko">⚠ À corriger</em><?php else: ?><em class="psn-ok psn-wait">⏳ En vérification</em><?php endif; ?></div>
+          <?php foreach ($svcs as $sv): ?><div class="psn-svc"><span><?= e($sv['title']) ?></span><small><?= $sv['status'] === 'approved' ? ($sv['active'] ? 'En ligne' : 'Masquée') : ($sv['status'] === 'pending' ? 'En validation' : 'Refusée') ?></small></div><?php endforeach; ?>
+          <?php if ($live): ?><a class="psn-link" href="/profil-prestataire?id=<?= (int) $mp['id'] ?>">Voir ma page publique →</a><?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+
+    <?php elseif ($vue === 'disponibilite'):
+        $per = all('SELECT * FROM provider_unavail WHERE provider_id = ? AND date_to >= ? ORDER BY date_from', [$p['id'], date('Y-m-d')]); ?>
+      <?= '<a class="psn-back" href="/espace-prestataire?vue=profil">← Profil</a>' ?>
+      <h1 class="psn-h1">Ma disponibilité</h1>
+      <?php if ($multi): ?><div class="psn-tabs"><?php foreach ($mine as $mp): ?><a class="<?= (int) $mp['id'] === (int) $p['id'] ? 'on' : '' ?>" href="?vue=disponibilite&amp;espace=<?= (int) $mp['id'] ?>"><?= e($U[$mp['universe']]['short'] ?? $U[$mp['universe']]['name'] ?? $mp['name']) ?></a><?php endforeach; ?></div><?php endif; ?>
+      <p class="psn-sub">Vous êtes <b>disponible</b> tous les jours, sauf pendant les périodes d’indisponibilité ci-dessous.</p>
+      <form method="post" class="psn-form">
+        <?= csrf_field() ?><input type="hidden" name="provider_id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="action" value="unavail_add">
+        <label class="fld"><span>Du</span><input type="date" name="date_from" min="<?= date('Y-m-d') ?>" required></label>
+        <label class="fld"><span>Au (inclus)</span><input type="date" name="date_to" min="<?= date('Y-m-d') ?>"></label>
+        <label class="fld"><span>Note (facultatif)</span><input name="note" maxlength="80" placeholder="Congés, voyage…"></label>
+        <button class="btn btn-primary">Ajouter une période d’indisponibilité</button>
+      </form>
+      <h2 class="psn-h2">Mes périodes d’indisponibilité</h2>
+      <?php if (!$per): ?><p class="psn-empty">Aucune période : vous êtes disponible.</p><?php endif; ?>
+      <?php foreach ($per as $u2): ?>
+        <form method="post" class="psn-line"><?= csrf_field() ?><input type="hidden" name="provider_id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="action" value="unavail_del"><input type="hidden" name="id" value="<?= (int) $u2['id'] ?>">
+          <span><b><?= e($fd($u2['date_from'])) ?><?= $u2['date_to'] !== $u2['date_from'] ? ' → ' . e($fd($u2['date_to'])) : '' ?></b><small><?= e($u2['note'] ?: 'Indisponible') ?></small></span><button class="btn btn-soft btn-xs">Supprimer</button></form>
+      <?php endforeach; ?>
+
+    <?php elseif ($vue === 'parametres'): ?>
+      <?= '<a class="psn-back" href="/espace-prestataire?vue=profil">← Profil</a>' ?>
+      <h1 class="psn-h1">Paramètres</h1>
+      <?php if ($multi): ?><div class="psn-tabs"><?php foreach ($mine as $mp): ?><a class="<?= (int) $mp['id'] === (int) $p['id'] ? 'on' : '' ?>" href="?vue=parametres&amp;espace=<?= (int) $mp['id'] ?>"><?= e($mp['name']) ?></a><?php endforeach; ?></div><?php endif; ?>
+      <div class="psn-box">
       <form method="post" enctype="multipart/form-data">
         <?= csrf_field() ?><input type="hidden" name="provider_id" value="<?= (int) $p['id'] ?>"><input type="hidden" name="action" value="profile">
         <label class="fld"><span>Nom / Entreprise</span><input name="name" required maxlength="80" value="<?= e($p['name']) ?>"></label>
@@ -281,6 +294,13 @@ view('layout/header', compact('title', 'active', 'providerMode'));
       <a class="pm-switch" href="/compte"><span>🛍️</span><b>Passer à mon espace client<small>Réserver un service, voir mes commandes</small></b><em>›</em></a>
       <div class="pm-acct"><button class="lang-btn" type="button" data-lang-toggle>FR</button><form method="post" action="/deconnexion"><?= csrf_field() ?><button class="btn btn-soft">Se déconnecter</button></form></div>
       <p class="fine">Pour votre sécurité, le numéro de paiement et les commissions sont gérés par l'équipe ChapTarif. Pour les modifier, <a href="/contact">contactez-nous</a>.</p>
+      </div>
+
+    <?php elseif ($vue === 'documents'): ?>
+      <?= '<a class="psn-back" href="/espace-prestataire?vue=profil">← Profil</a>' ?>
+      <h1 class="psn-h1">Mes documents</h1>
+      <?php if ($multi): ?><div class="psn-tabs"><?php foreach ($mine as $mp): ?><a class="<?= (int) $mp['id'] === (int) $p['id'] ? 'on' : '' ?>" href="?vue=documents&amp;espace=<?= (int) $mp['id'] ?>"><?= e($mp['name']) ?></a><?php endforeach; ?></div><?php endif; ?>
+      <div class="psn-box">
       <?php $pdocs = provider_docs($p); $DLb = kyc_doc_labels(); $reqd = kyc_docs_required($p['universe']); ?>
       <h3 class="h4 mt" id="dossier">Mon dossier d’inscription</h3>
       <?php if ($p['kyc_status'] === 'verified'): ?>
@@ -296,16 +316,15 @@ view('layout/header', compact('title', 'active', 'providerMode'));
         <button class="btn btn-primary">Envoyer mes documents</button>
       </form>
       <?php endif; ?>
-      <?php endif; ?>
-    </div>
-    <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
   </div>
 </section>
-<?php $tabOn = $vue === 'profil' ? 'p' : ($vue === 'reservations' ? 'r' : 'a'); ?>
+<?php $tabOn = $vue === '' ? 'a' : ($vue === 'reservations' ? 'r' : 'p'); ?>
 <nav class="ps-tabs" aria-label="Navigation prestataire">
   <a href="/espace-prestataire" class="<?= $tabOn === 'a' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>
   <a href="/espace-prestataire?vue=reservations" class="<?= $tabOn === 'r' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Réservations</a>
   <a href="/chat?pro=1"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Chat<?php if ($proUnread): ?><i><?= (int) $proUnread ?></i><?php endif; ?></a>
-  <a href="/espace-prestataire?vue=profil" class="<?= $tabOn === 'p' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Mon profil</a>
+  <a href="/espace-prestataire?vue=profil" class="<?= $tabOn === 'p' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</a>
 </nav>
 <?php view('layout/footer', compact('active', 'providerMode'));

@@ -3,7 +3,7 @@
  * Accès base de données : PostgreSQL (Render, via DATABASE_URL) ou SQLite (local).
  */
 
-const SCHEMA_VERSION = 47; // 41 déjà appliquée en production : ne pas réutiliser
+const SCHEMA_VERSION = 48; // 41 déjà appliquée en production : ne pas réutiliser
 const PROPERTY_TYPES = ['Studio', '1 chambre salon', '2 chambres salon', '3 chambres salon', '4 chambres salon', 'Villa', 'Duplex'];
 
 function db(): PDO
@@ -190,6 +190,8 @@ function db_migrate(): void
         "CREATE TABLE IF NOT EXISTS transactions (
             id $PK, booking_id INTEGER, provider_id INTEGER, type TEXT NOT NULL, amount INTEGER NOT NULL,
             method TEXT, status TEXT, reference TEXT, note TEXT, created_at TEXT)",
+        "CREATE TABLE IF NOT EXISTS provider_unavail (
+            id $PK, provider_id INTEGER NOT NULL, date_from TEXT NOT NULL, date_to TEXT NOT NULL, note TEXT, created_at TEXT)",
         "CREATE TABLE IF NOT EXISTS subscriptions (
             id $PK, provider_id INTEGER NOT NULL, amount INTEGER NOT NULL, starts_at TEXT, ends_at TEXT,
             method TEXT, created_by INTEGER, created_at TEXT)",
