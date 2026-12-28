@@ -36,7 +36,7 @@ $__en = ($_COOKIE['ct_lang'] ?? '') === 'en';
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://res.cloudinary.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'"><noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="/assets/css/app.css?v=182">
+<link rel="stylesheet" href="/assets/css/app.css?v=183">
 <link rel="stylesheet" href="/assets/css/polish.css?v=9">
 <link rel="stylesheet" href="/assets/css/motion.css?v=2">
 <link rel="stylesheet" href="/assets/css/forms.css?v=15">
@@ -58,7 +58,8 @@ $__en = ($_COOKIE['ct_lang'] ?? '') === 'en';
     </a>
     <?php $__pu = current_user(); $__pn = $__pu ? (int) val("SELECT COUNT(*) FROM chat_messages WHERE user_id = ? AND sender = 'admin' AND read_by_user = 0", [$__pu['id']]) : 0; ?>
     <div class="top-actions ps-top-r">
-      <a class="ps-bell" href="/chat?pro=1" aria-label="Messages"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><?php if ($__pn): ?><i></i><?php endif; ?></a>
+      <?php $__nn = $__pu ? (int) val('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND read_at IS NULL', [$__pu['id']]) : 0; ?>
+      <a class="ps-bell" href="/espace-prestataire?vue=notifications" aria-label="Notifications<?= $__nn ? ' (' . $__nn . ' non lues)' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><?php if ($__nn): ?><i></i><?php endif; ?></a>
       <a class="ps-me" href="/espace-prestataire?vue=profil" aria-label="Mon profil"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a>
     </div>
   </div>

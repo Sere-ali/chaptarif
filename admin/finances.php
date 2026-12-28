@@ -23,6 +23,7 @@ if (is_post()) {
     if ($t && in_array($t['status'], ['A_VIRER', 'A_REMBOURSER', 'ECHEC'], true)) {
         $ref = mb_substr(trim((string) ($_POST['reference'] ?? '')), 0, 80);
         q("UPDATE transactions SET status = 'EFFECTUE', reference = ?, note = COALESCE(note,'') || ? WHERE id = ?", [$ref ?: $t['reference'], ' · confirmé par ' . ($me['name'] ?: $me['email']) . ' le ' . now(), $t['id']]);
+        if ($t['type'] === 'REVERSEMENT') payout_notify($t);
         audit('finances.virement_confirme', $t['type'] . ' #' . $t['id'], ['montant' => $t['amount'], 'ref' => $ref]);
         flash('success', 'Virement marqué comme effectué.');
     }

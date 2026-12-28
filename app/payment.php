@@ -224,10 +224,19 @@ function payout_sync(array $t): string
     if ($new !== 'EN_COURS' || ($r['reference'] ?? '') !== (string) ($t['reference'] ?? '')) {
         q('UPDATE transactions SET status = ?, reference = ?, note = COALESCE(note,\'\') || ? WHERE id = ? AND status = \'EN_COURS\'',
             [$new, $r['reference'] ?: $t['reference'], ' · ' . now() . ' ' . ['EFFECTUE' => 'Fonds versés (confirmé par SasPay)', 'ECHEC' => 'Échec ' . ($r['note'] ?? ''), 'EN_COURS' => 'Versement en cours', 'A_VIRER' => 'À faire à la main ' . ($r['note'] ?? '')][$new] ?? $new, $t['id']]);
-        if ($new === 'EFFECTUE') audit('versement.confirme', 'REVERSEMENT #' . $t['id'], ['montant' => $t['amount']]);
+        if ($new === 'EFFECTUE') { audit('versement.confirme', 'REVERSEMENT #' . $t['id'], ['montant' => $t['amount']]); payout_notify($t); }
         if ($new === 'ECHEC') security_event('versement.echec', 'warn', 'Versement #' . $t['id'] . ' échoué chez SasPay');
     }
     return $new;
+}
+
+/** Prévient le prestataire qu'un versement est arrivé. */
+function payout_notify(array $t): void
+{
+    try {
+        $b = one('SELECT id, ref, title FROM bookings WHERE id = ?', [$t['booking_id']]);
+        notify_user(provider_user_id((int) $t['provider_id']), 'versement', 'Versement effectué 💰', 'Montant : ' . number_format((int) $t['amount'], 0, ',', ' ') . ' F' . ($b ? "\n" . mb_substr((string) $b['title'], 0, 60) : ''), '/espace-prestataire?vue=revenus', $b ? (int) $b['id'] : null);
+    } catch (Throwable $e) { error_log('push: ' . $e->getMessage()); }
 }
 
 /** Vérifie tous les versements en cours (appelé par les notifications SasPay, le rapprochement et la page Finances). */

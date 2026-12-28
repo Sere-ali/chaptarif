@@ -45,6 +45,7 @@ if (is_post() && $uid) {
         $rt = chat_reply_id($uid);
         if ($rt && !val("SELECT 1 FROM chat_messages WHERE id = ? AND $scope", [$rt])) $rt = null;
         insert('chat_messages', ['user_id' => $uid, 'conversation_id' => $conv ? $cid : null, 'sender' => 'admin', 'admin_id' => $me['id'], 'body' => $body, 'read_by_user' => 0, 'read_by_admin' => 1, 'reply_to' => $rt, 'in_thread' => ($rt && !empty($_POST['thread'])) ? 1 : 0, 'created_at' => now()] + $att['data']);
+        try { notify_user((int) $uid, 'message', 'Nouveau message de ChapTarif', mb_substr(trim((string) $body), 0, 120), '/chat?pro=1'); } catch (Throwable $e) { error_log('push: ' . $e->getMessage()); }
         if ($conv) conv_touch($cid, false);
         $ok = true;
     }

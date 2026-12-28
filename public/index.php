@@ -46,6 +46,7 @@ $routes = [
     '/devenir-prestataire'  => 'pages/become_provider.php',
     '/envoyer-dossier'      => 'pages/send_dossier.php',
     '/espace-prestataire'   => 'pages/provider_space.php',
+    '/api/notifications'    => 'pages/push_api.php',
     '/chat'                 => 'pages/chat.php',
     '/admin/chat'           => 'admin/chat.php',
     '/admin/equipe'         => 'admin/team.php',

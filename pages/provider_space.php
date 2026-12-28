@@ -157,8 +157,20 @@ $ico = fn($n) => [
 ][$n] ?? '';
 $chev = '<svg class="psn-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
 $proUnread = $mine ? (int) val("SELECT COUNT(*) FROM chat_messages WHERE user_id = ? AND sender = 'admin' AND read_by_user = 0", [$me['id']]) : 0;
-$vues = ['', 'reservations', 'profil', 'revenus', 'activites', 'disponibilite', 'parametres', 'documents'];
+$vues = ['', 'notifications', 'reservation', 'reservations', 'profil', 'revenus', 'activites', 'disponibilite', 'parametres', 'documents'];
 if (!in_array($vue, $vues, true)) $vue = '';
+$pushBox = function () use ($me) {
+    $on = push_devices((int) $me['id']) > 0;
+    ob_start(); ?>
+      <div class="psn-push" data-push data-key="<?= e(vapid_public()) ?>" data-csrf="<?= e(csrf_token()) ?>">
+        <b>🔔 Notifications sur ce téléphone</b>
+        <p>Recevez chaque nouvelle réservation en alerte, <u>sans SMS</u>, même quand l’application est fermée.</p>
+        <?php if (push_enabled()): ?><button type="button" class="btn btn-primary" data-push-btn><?= $on ? 'Réactiver sur cet appareil' : 'Activer les notifications' ?></button><?php else: ?><p class="psn-pmsg ko">Notifications bientôt disponibles.</p><?php endif; ?>
+        <p data-push-msg class="psn-pmsg"></p>
+        <?php if ($on): ?><small>✓ <?= push_devices((int) $me['id']) ?> appareil(s) enregistré(s)</small><?php endif; ?>
+      </div>
+    <?php return ob_get_clean(); };
+$unreadN = (int) val('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND read_at IS NULL', [$me['id']]);
 view('layout/header', compact('title', 'active', 'providerMode'));
 ?>
 <section class="section-tight ps psn">
@@ -172,8 +184,41 @@ view('layout/header', compact('title', 'active', 'providerMode'));
       <p class="psn-sub">Gérez vos réservations, vos prestations et vos revenus sur ChapTarif.</p>
       <a class="psn-card psn-g" href="/espace-prestataire?vue=reservations"><i class="psn-ic"><?= $ico('cal') ?></i><span><b>Mes réservations</b><small>Consulter et gérer mes réservations</small></span><?= $chev ?></a>
       <a class="psn-card" href="/espace-prestataire?vue=revenus"><i class="psn-ic psn-y"><?= $ico('coins') ?></i><span><b>Mes revenus</b><small>Suivre mes gains et versements</small></span><?= $chev ?></a>
+      <?php if (push_enabled() && !push_devices((int) $me['id'])): ?><a class="psn-note" href="/espace-prestataire?vue=notifications">🔔 Activez les notifications pour recevoir vos réservations sans SMS →</a><?php endif; ?>
       <?php if ($p['kyc_status'] !== 'verified'): ?>
         <a class="psn-note" href="/espace-prestataire?vue=documents"><?= $p['kyc_status'] === 'rejected' ? '⚠ Votre dossier est à corriger : voir mes documents →' : '⏳ Votre dossier est en cours de vérification (24 à 48 h) →' ?></a>
+      <?php endif; ?>
+
+    <?php elseif ($vue === 'notifications'):
+        $f = in_array($_GET['f'] ?? '', ['reservation', 'message'], true) ? $_GET['f'] : '';
+        $ns = all('SELECT * FROM notifications WHERE user_id = ?' . ($f ? ' AND kind = ?' : '') . ' ORDER BY id DESC LIMIT 60', $f ? [$me['id'], $f] : [$me['id']]);
+        q('UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL', [now(), $me['id']]); ?>
+      <a class="psn-back" href="/espace-prestataire">← Accueil</a>
+      <h1 class="psn-h1">Notifications</h1>
+      <div class="psn-tabs"><a class="<?= $f === '' ? 'on' : '' ?>" href="?vue=notifications">Toutes</a><a class="<?= $f === 'reservation' ? 'on' : '' ?>" href="?vue=notifications&amp;f=reservation">Réservations</a><a class="<?= $f === 'message' ? 'on' : '' ?>" href="?vue=notifications&amp;f=message">Messages</a></div>
+      <?php if (!$ns): ?><p class="psn-empty">Aucune notification pour le moment.</p><?php endif; ?>
+      <?php foreach ($ns as $n): $ic = ['reservation' => 'cal', 'versement' => 'coins', 'message' => 'chat'][$n['kind']] ?? 'cal'; $new = !$n['read_at']; ?>
+        <a class="psn-nt <?= $new ? 'new' : '' ?>" href="<?= e($n['url'] ?: '/espace-prestataire') ?>"><i class="psn-ic <?= $n['kind'] === 'versement' ? 'psn-y' : '' ?>"><?= $ic === 'chat' ? '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>' : $ico($ic) ?></i>
+          <span><b><?= e($n['title']) ?></b><small><?= nl2br(e((string) $n['body'])) ?></small></span><em><?= e(time_ago((string) $n['created_at'])) ?></em></a>
+      <?php endforeach; ?>
+      <h2 class="psn-h2">Modes de notification</h2>
+      <?= $pushBox() ?>
+      <p class="psn-fine">Notification WhatsApp (en option) : pas encore disponible. Les notifications de l’application restent le mode recommandé.</p>
+
+    <?php elseif ($vue === 'reservation'):
+        $rb = one("SELECT b.*, pr.commune FROM bookings b JOIN providers pr ON pr.id = b.provider_id WHERE b.id = ? AND b.provider_id IN ($inIds) AND b.paid_at IS NOT NULL", [(int) ($_GET['id'] ?? 0)]); ?>
+      <a class="psn-back" href="/espace-prestataire?vue=notifications">← Notifications</a>
+      <h1 class="psn-h1">Détail de la réservation</h1>
+      <?php if (!$rb): ?><p class="psn-empty">Réservation introuvable.</p><?php else: $d = json_decode((string) ($rb['details'] ?? ''), true) ?: []; $bx = $U[$rb['universe']] ?? ['emoji' => '']; ?>
+        <div class="psn-conf"><span class="psn-chk">✓</span><span><b><?= $rb['status'] === 'EN_LITIGE' ? 'Réservation en vérification' : 'Réservation confirmée' ?></b><small>Nouvelle prestation</small></span></div>
+        <div class="psn-bk" style="box-shadow:none;border:0;padding-left:0"><i class="psn-ic"><?= ($bx['emoji'] ?? '') !== '' ? $bx['emoji'] : $ico('cal') ?></i><div class="psn-bk-b" style="border:0"><b style="font-size:1.3rem"><?= e($rb['title']) ?></b></div></div>
+        <div class="psn-info">
+          <div><?= $ico('cal') ?><span>Date : <?= $rb['service_date'] ? e($fd($rb['service_date'])) : 'à confirmer' ?></span></div>
+          <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Heure : <?= e($d['time'] ?? 'à confirmer') ?></span></div>
+          <div><svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Lieu : <?= e(trim((string) ($d['address'] ?? '') ?: ((string) ($d['zone'] ?? '') ?: (string) $rb['commune']))) ?></span></div>
+          <div><?= $ico('coins') ?><span>Pour vous : <b><?= fcfa($rb['provider_amount']) ?></b></span></div>
+        </div>
+        <a class="btn btn-primary psn-big" href="/espace-prestataire?vue=reservations#b<?= (int) $rb['id'] ?>">Voir la prestation</a>
       <?php endif; ?>
 
     <?php elseif ($vue === 'reservations'):
@@ -279,6 +324,7 @@ view('layout/header', compact('title', 'active', 'providerMode'));
     <?php elseif ($vue === 'parametres'): ?>
       <?= '<a class="psn-back" href="/espace-prestataire?vue=profil">← Profil</a>' ?>
       <h1 class="psn-h1">Paramètres</h1>
+      <?= $pushBox() ?>
       <?php if ($multi): ?><div class="psn-tabs"><?php foreach ($mine as $mp): ?><a class="<?= (int) $mp['id'] === (int) $p['id'] ? 'on' : '' ?>" href="?vue=parametres&amp;espace=<?= (int) $mp['id'] ?>"><?= e($mp['name']) ?></a><?php endforeach; ?></div><?php endif; ?>
       <div class="psn-box">
       <form method="post" enctype="multipart/form-data">
@@ -320,6 +366,7 @@ view('layout/header', compact('title', 'active', 'providerMode'));
     <?php endif; ?>
   </div>
 </section>
+<script src="/assets/js/push.js?v=1" defer></script>
 <?php $tabOn = $vue === '' ? 'a' : ($vue === 'reservations' ? 'r' : 'p'); ?>
 <nav class="ps-tabs" aria-label="Navigation prestataire">
   <a href="/espace-prestataire" class="<?= $tabOn === 'a' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</a>

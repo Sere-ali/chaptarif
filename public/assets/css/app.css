@@ -2202,3 +2202,16 @@ body.ilm-open { overflow: hidden; }
 .psn-svc { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid #EEF2F0; } .psn-svc small { color: #5B6B77; }
 .psn-link { display: inline-block; margin-top: 8px; color: #1D5FD1; font-weight: 800; text-decoration: none; }
 .psn-form { margin: 0 0 8px; padding: 14px; background: #fff; border: 1px solid #E7EEEA; border-radius: 20px; }
+.psn-nt { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; padding: 12px 14px; background: #fff; border: 1px solid #E7EEEA; border-radius: 18px; text-decoration: none; color: inherit; }
+.psn-nt.new { background: #EAF8EE; border-color: #D2EEDB; }
+.psn-nt .psn-ic { width: 52px; height: 52px; } .psn-nt > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.psn-nt b { font-size: 1.02rem; color: #0B1F2A; } .psn-nt small { color: #25333D; font-size: .9rem; line-height: 1.3; } .psn-nt em { align-self: flex-start; font-style: normal; color: #5B6B77; font-size: .78rem; white-space: nowrap; }
+.psn-conf { display: flex; align-items: center; gap: 14px; padding: 16px; margin-bottom: 14px; background: #DDF3E5; border-radius: 20px; }
+.psn-conf > span:last-child { display: flex; flex-direction: column; } .psn-conf b { font-size: 1.25rem; color: #0B3D2B; } .psn-conf small { color: #25333D; }
+.psn-chk { width: 48px; height: 48px; border-radius: 50%; background: #137A3C; color: #fff; display: grid; place-items: center; font-size: 1.6rem; font-weight: 900; flex-shrink: 0; }
+.psn-info { margin: 6px 0 18px; } .psn-info > div { display: flex; align-items: center; gap: 14px; padding: 15px 4px; border-bottom: 1px solid #EEF2F0; font-size: 1.08rem; }
+.psn-info svg { width: 26px; height: 26px; color: #0B3D2B; flex-shrink: 0; }
+.psn-big { display: block; width: 100%; text-align: center; padding: 16px; border-radius: 999px; font-size: 1.1rem; background: #137A3C; }
+.psn-push { margin: 0 0 14px; padding: 16px; background: #fff; border: 1px solid #D2EEDB; border-radius: 20px; box-shadow: 0 4px 14px rgba(16,60,40,.06); }
+.psn-push b { font-size: 1.1rem; } .psn-push p { margin: 6px 0 12px; color: #3B4B57; } .psn-push small { color: #137A3C; font-weight: 700; }
+.psn-pmsg { margin: 8px 0 0 !important; font-size: .9rem; } .psn-pmsg.ok { color: #137A3C; } .psn-pmsg.ko { color: #B42318; }

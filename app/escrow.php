@@ -64,12 +64,21 @@ function booking_mark_paid(array $b, string $paymentRef): array
     if ($u && $u['phone']) {
         sms_send($u['phone'], "ChapTarif : paiement de {$b['total']} F reçu pour {$b['ref']}. Fonds sécurisés jusqu'à la fin du service. Code de validation à remettre au prestataire : {$b['release_code']}");
     }
-    // Le prestataire est prévenu de la nouvelle réservation (sans les coordonnées du client).
-    if (!empty($b['provider_id']) && ($pv = one('SELECT phone FROM providers WHERE id = ?', [$b['provider_id']])) && !empty($pv['phone'])) {
+    // Le prestataire est prévenu par notification push (sans SMS, sans les coordonnées du client).
+    if (!empty($b['provider_id'])) {
         $d = json_decode((string) ($b['details'] ?? ''), true) ?: [];
-        $when = $b['service_date'] ? ' le ' . date('d/m', strtotime((string) $b['service_date'])) . (!empty($d['time']) ? ' à ' . $d['time'] : '') : '';
-        $where = !empty($d['address']) ? ', ' . mb_substr((string) $d['address'], 0, 50) : (!empty($d['zone']) ? ', ' . $d['zone'] : '');
-        sms_send($pv['phone'], 'ChapTarif : nouvelle réservation ' . $b['ref'] . ' — ' . mb_substr((string) $b['title'], 0, 50) . $when . $where . '. Montant pour vous : ' . (int) $b['provider_amount'] . ' F. Détails dans votre espace prestataire.');
+        $pvc = one('SELECT commune, phone FROM providers WHERE id = ?', [$b['provider_id']]);
+        $when = $b['service_date'] ? date('d/m/Y', strtotime((string) $b['service_date'])) . (!empty($d['time']) ? ' à ' . $d['time'] : '') : '';
+        $where = !empty($d['zone']) ? (string) $d['zone'] : (string) ($pvc['commune'] ?? '');
+        $puid = provider_user_id((int) $b['provider_id']);
+        try {
+            notify_user($puid, 'reservation', 'Nouvelle réservation ✅', trim(mb_substr((string) $b['title'], 0, 60) . ($when ? "\n$when" : '') . ($where ? ' · ' . $where : '')),
+                '/espace-prestataire?vue=reservation&id=' . (int) $b['id'], (int) $b['id']);
+        } catch (Throwable $e) { error_log('push: ' . $e->getMessage()); }
+        // Secours (désactivé par défaut) : SMS seulement si le prestataire n'a aucun téléphone enregistré pour les notifications.
+        if (setting('notif_sms_fallback', '0') === '1' && !empty($pvc['phone']) && !push_devices($puid)) {
+            sms_send($pvc['phone'], 'ChapTarif : nouvelle réservation ' . $b['ref'] . ' — ' . mb_substr((string) $b['title'], 0, 50) . ($when ? ' le ' . $when : '') . '. Détails dans votre espace prestataire.');
+        }
     }
     return $b;
 }
