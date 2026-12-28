@@ -279,3 +279,17 @@ a.wa-about:hover { background: #DCE8FD; }
 .cv-go svg { margin-right: 8px; }
 .cv-adm-id { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0 2px; padding: 10px 12px; background: #F2F8F5; border-radius: 12px; font-size: .9rem; }
 .cv-adm-id b { color: #0B3D2B; }
+/* Accueil du chat + Mes demandes (maquettes déc. 2026) */
+.cv-hub-h { display: flex; align-items: center; gap: 14px; margin: 6px 0 22px; }
+.cv-hub-ic { width: 58px; height: 58px; flex-shrink: 0; border-radius: 18px; background: #E4F6EA; color: #137A3C; display: grid; place-items: center; }
+.cv-hub-h .cv-h1 { margin: 0 0 4px; } .cv-hub-h .cv-lead { margin: 0; }
+.cv-newbtn-l { justify-content: flex-start; text-align: left; border-radius: 22px; padding: 18px 16px; margin-bottom: 14px; }
+.cv-nb-ic { width: 52px; height: 52px; flex-shrink: 0; border-radius: 50%; border: 2.5px solid #fff; display: grid; place-items: center; font-size: 2rem; font-weight: 400; line-height: 1; }
+.cv-nb-t { flex: 1; display: flex; flex-direction: column; gap: 3px; } .cv-nb-t b { font-size: 1.35rem; } .cv-nb-t small { font-weight: 500; font-size: .95rem; opacity: .95; line-height: 1.3; }
+.cv-hub-card { display: flex; align-items: center; gap: 14px; padding: 16px; background: #fff; border: 1px solid #E7EEEA; border-radius: 22px; box-shadow: 0 6px 18px rgba(16,60,40,.07); text-decoration: none; color: inherit; }
+.cv-hub-t { flex: 1; display: flex; flex-direction: column; gap: 4px; } .cv-hub-t b { font-size: 1.2rem; color: #0B1F2A; display: flex; align-items: center; gap: 8px; } .cv-hub-t small { color: #3B4B57; font-size: .95rem; line-height: 1.3; }
+.cv-hub-n { font-style: normal; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px; background: #F5A524; color: #fff; display: inline-grid; place-items: center; font-size: .95rem; }
+.cv-top .cv-hub-ic { width: 48px; height: 48px; border-radius: 16px; }
+.cv-top .cv-hub-ic svg { width: 28px; height: 28px; }
+.wa-sn { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: #137A3C; }
+.wa-sn b { font-size: .86rem; } .wa-sn-av { width: 24px; height: 24px; border-radius: 50%; background: #DDF3E5; display: grid; place-items: center; }

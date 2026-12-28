@@ -84,7 +84,7 @@ if (($legacy || $conv) && is_post()) {
 }
 if (($legacy || $conv) && isset($_GET['poll'])) {
     $after = (int) ($_GET['after'] ?? 0);
-    $rows = chat_decorate(all("SELECT * FROM chat_messages WHERE user_id = ? AND $scope AND id > ? ORDER BY id LIMIT 100", [$uid, $after]), false, 'Service client');
+    $rows = chat_decorate(all("SELECT * FROM chat_messages WHERE user_id = ? AND $scope AND id > ? ORDER BY id LIMIT 100", [$uid, $after]), false, 'Service Client ChapTarif');
     q("UPDATE chat_messages SET read_by_user = 1 WHERE user_id = ? AND $scope AND sender = 'admin' AND read_by_user = 0", [$uid]);
     $reads = array_map('intval', array_column(all("SELECT id FROM chat_messages WHERE user_id = ? AND $scope AND sender = 'user' AND read_by_admin = 1 ORDER BY id DESC LIMIT 60", [$uid]), 'id'));
     $extra = $conv ? ['status' => (string) val('SELECT status FROM conversations WHERE id = ?', [$cid])] : [];
@@ -98,7 +98,7 @@ $active = 'chat';
 // ---- Espace prestataire : ancien fil unique (messages généraux) ----
 if ($providerMode && $legacy) {
     q("UPDATE chat_messages SET read_by_user = 1 WHERE user_id = ? AND $scope AND sender = 'admin' AND read_by_user = 0", [$uid]);
-    $msgs = chat_decorate(array_reverse(all("SELECT * FROM chat_messages WHERE user_id = ? AND $scope ORDER BY id DESC LIMIT 100", [$uid])), false, 'Service client');
+    $msgs = chat_decorate(array_reverse(all("SELECT * FROM chat_messages WHERE user_id = ? AND $scope ORDER BY id DESC LIMIT 100", [$uid])), false, 'Service Client ChapTarif');
     $last = $msgs ? (int) end($msgs)['id'] : 0;
     $title = 'Chat avec l’équipe ChapTarif'; $bodyClass = 'chat-page';
     view('layout/header', compact('title', 'active', 'providerMode', 'bodyClass'));
@@ -112,7 +112,7 @@ if ($providerMode && $legacy) {
 // ---- Client : une conversation ----
 if ($conv) {
     q("UPDATE chat_messages SET read_by_user = 1 WHERE user_id = ? AND $scope AND sender = 'admin' AND read_by_user = 0", [$uid]);
-    $msgs = chat_decorate(array_reverse(all("SELECT * FROM chat_messages WHERE user_id = ? AND $scope ORDER BY id DESC LIMIT 200", [$uid])), false, 'Service client');
+    $msgs = chat_decorate(array_reverse(all("SELECT * FROM chat_messages WHERE user_id = ? AND $scope ORDER BY id DESC LIMIT 200", [$uid])), false, 'Service Client ChapTarif');
     $last = $msgs ? (int) end($msgs)['id'] : 0;
     $b = $conv['booking_id'] ? (conv_bookings([$conv])[(int) $conv['booking_id']] ?? null) : null;
     $k = conv_kind($conv['kind']);
@@ -139,7 +139,7 @@ if ($conv) {
     $bodyClass = 'chat-page';
     view('layout/header', compact('title', 'active', 'providerMode', 'bodyClass'));
     echo '<section class="wa-wrap">';
-    view('chat_box', ['msgs' => $msgs, 'last' => $last, 'url' => $url, 'name' => conv_title($conv, $b), 'sub' => $b ? 'Réf. ' . $b['ref'] : 'Dossier ' . $conv['ref'], 'back' => $CH, 'admin' => false, 'top' => $top,
+    view('chat_box', ['msgs' => $msgs, 'last' => $last, 'url' => $url, 'name' => conv_title($conv, $b), 'sub' => $b ? 'Réservation n° ' . $b['ref'] . ' · ' . (universe((string) $b['universe'])['short'] ?? universe((string) $b['universe'])['name'] ?? '') : 'Dossier ' . $conv['ref'], 'back' => $CH, 'admin' => false, 'top' => $top,
         'headStatus' => $conv['status'], 'footInfo' => $conv['status'] === 'resolu',
         'footnote' => $conv['status'] === 'resolu' ? 'Cette demande est résolue. Envoyez un nouveau message pour la rouvrir.' : 'Nous vous tiendrons informé de l’avancée de votre demande ici.']);
     echo '</section>'; ?>
@@ -266,31 +266,37 @@ else:
         return date('j', $t) . ' ' . $mois[(int) date('n', $t) - 1];
     };
 ?>
+<?php
+    $nOpen = $cnt['en_cours'] + $cnt['en_attente']; $showList = isset($_GET['list']);
+    $svgChat = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.500 12h.01" stroke-width="3"/></svg>';
+?>
+<?php if (!$showList): ?>
 <section class="cv-wrap">
-  <h1 class="cv-h1">Chat &amp; Assistance</h1>
-  <p class="cv-lead">Une question, un problème, une réclamation ?<br>Notre équipe est là pour vous aider.</p>
-  <a class="cv-newbtn" href="<?= $providerMode ? '/chat?pro=1&amp;new=1' : '/chat?new=1' ?>"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.8"/></svg><span>+ Nouvelle demande</span></a>
-  <h2 class="cv-h2">Mes conversations</h2>
-  <?php if (!$convs): ?>
-    <p class="cv-empty">Aucune conversation pour le moment. Appuyez sur « Nouvelle demande » pour nous écrire.</p>
-  <?php else: ?>
-  <nav class="cv-chips" data-cv-chips>
-    <button type="button" class="on" data-f="">Toutes (<?= count($convs) ?>)</button>
-    <button type="button" data-f="en_cours">En cours (<?= $cnt['en_cours'] ?>)</button>
-    <button type="button" data-f="en_attente">En attente (<?= $cnt['en_attente'] ?>)</button>
-    <button type="button" data-f="resolu">Résolues (<?= $cnt['resolu'] ?>)</button>
-  </nav>
-  <?php endif; ?>
+  <div class="cv-hub-h"><span class="cv-hub-ic"><?= $svgChat ?></span><div><h1 class="cv-h1">Chat &amp; Assistance</h1><p class="cv-lead">Échangez avec notre Service Client ChapTarif.</p></div></div>
+  <a class="cv-newbtn cv-newbtn-l" href="<?= $providerMode ? '/chat?pro=1&amp;new=1' : '/chat?new=1' ?>"><span class="cv-nb-ic">+</span><span class="cv-nb-t"><b>Nouvelle demande</b><small>Poser une question, faire une demande ou signaler un problème.</small></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></a>
+  <a class="cv-hub-card" href="<?= $providerMode ? '/chat?pro=1&amp;list=1' : '/chat?list=1' ?>"><span class="cv-hub-ic"><?= $svgChat ?></span><span class="cv-hub-t"><b>Mes demandes en cours <?php if ($nOpen): ?><i class="cv-hub-n"><?= $nOpen ?></i><?php endif; ?></b><small>Suivre et consulter mes échanges avec le Service Client.</small></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></a>
   <?php if ($providerMode && (int) val('SELECT COUNT(*) FROM chat_messages WHERE user_id = ? AND conversation_id IS NULL', [$uid]) > 0): ?>
   <p class="cv-empty" style="text-align:center"><a href="/chat?pro=1&amp;general=1">Voir mes anciens messages avec l'équipe</a></p>
   <?php endif; ?>
+</section>
+<?php else: $curTab = in_array($_GET['t'] ?? '', ['en_cours', 'en_attente', 'resolu'], true) ? $_GET['t'] : ($cnt['en_cours'] ? 'en_cours' : ($cnt['en_attente'] ? 'en_attente' : ($cnt['resolu'] ? 'resolu' : 'en_cours'))); ?>
+<section class="cv-wrap">
+  <header class="cv-top"><a class="cv-back" href="<?= $providerMode ? '/chat?pro=1' : '/chat' ?>" aria-label="Retour">‹</a><span class="cv-hub-ic"><?= $svgChat ?></span><div><h1 class="cv-h1" style="margin:0">Mes demandes</h1><p class="cv-lead" style="margin:0 0 4px">Retrouvez et suivez l’ensemble de vos conversations.</p></div></header>
+  <nav class="cv-chips" data-cv-chips>
+    <button type="button" class="<?= $curTab === 'en_cours' ? 'on' : '' ?>" data-f="en_cours">En cours (<?= $cnt['en_cours'] ?>)</button>
+    <button type="button" class="<?= $curTab === 'en_attente' ? 'on' : '' ?>" data-f="en_attente">En attente (<?= $cnt['en_attente'] ?>)</button>
+    <button type="button" class="<?= $curTab === 'resolu' ? 'on' : '' ?>" data-f="resolu">Résolues (<?= $cnt['resolu'] ?>)</button>
+  </nav>
+  <?php if (!$convs): ?><p class="cv-empty">Aucune demande pour le moment. Revenez à l’accueil du chat et appuyez sur « Nouvelle demande ».</p><?php endif; ?>
+  <p class="cv-empty" data-cv-none hidden>Aucune demande dans cette catégorie.</p>
   <div class="cv-list">
-    <?php foreach ($convs as $c): $b = $c['booking_id'] ? ($bmap[(int) $c['booking_id']] ?? null) : null; $pv = $prev[(int) ($c['lu'] ?: $c['la'])] ?? ''; ?>
-      <a class="cv-item<?= (int) $c['unread'] > 0 ? ' unread' : '' ?>" href="/chat?<?= $providerMode ? 'pro=1&amp;' : '' ?>c=<?= (int) $c['id'] ?>" data-st="<?= e($c['status']) ?>">
-        <span class="cv-th<?= $b ? '' : ' cv-th-help' ?>"><?php if ($b): ?><?= conv_thumb($b) ?><?php else: ?><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M19.5 19v.5a2.5 2.5 0 0 1-2.5 2.5h-3"/></svg><?php endif; ?></span>
+    <?php foreach ($convs as $c): $b = $c['booking_id'] ? ($bmap[(int) $c['booking_id']] ?? null) : null; $pv = $prev[(int) ($c['lu'] ?: $c['la'])] ?? '';
+          $ux = $b ? (universe((string) $b['universe'])['short'] ?? universe((string) $b['universe'])['name'] ?? '') : ''; ?>
+      <a class="cv-item<?= (int) $c['unread'] > 0 ? ' unread' : '' ?>" href="/chat?<?= $providerMode ? 'pro=1&amp;' : '' ?>c=<?= (int) $c['id'] ?>" data-st="<?= e($c['status']) ?>"<?= $c['status'] !== $curTab ? ' hidden' : '' ?>>
+        <span class="cv-th<?= $b ? '' : ' cv-th-help' ?>"><?php if ($b): ?><?= conv_thumb($b) ?><?php else: ?><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><?php endif; ?></span>
         <span class="cv-it-main">
-          <b><?= $c['kind'] === 'assistance' ? 'Assistance ChapTarif <i class="cv-verif" aria-hidden="true">✓</i>' : e(conv_kind($c['kind'])[3]) ?></b>
-          <small>Dossier <span><?= e($c['ref']) ?></span><?= $b ? ' · ' . e($b['title']) : '' ?></small>
+          <b><?= $c['kind'] === 'assistance' ? 'Assistance ChapTarif <i class="cv-verif" aria-hidden="true">✓</i>' : e(conv_kind($c['kind'])[3] . ($ux ? ' – ' . $ux : '')) ?></b>
+          <small><?= $b ? 'Réservation n° <span>' . e($b['ref']) . '</span>' . ($ux ? ' · ' . e($ux) : '') : 'Dossier <span>' . e($c['ref']) . '</span>' ?></small>
           <?php if ($pv !== ''): ?><small class="cv-prev" data-no-tr><?= e(mb_strimwidth(preg_replace('/\s+/u', ' ', $pv), 0, 70, '…')) ?></small><?php endif; ?>
         </span>
         <span class="cv-it-r"><?= conv_badge($c['status']) ?><small><?= e($when($c['last_msg_at'])) ?></small><?php if ((int) $c['unread'] > 0): ?><i class="cv-unread"><?= (int) $c['unread'] ?></i><?php endif; ?></span>
@@ -299,13 +305,15 @@ else:
     <?php endforeach; ?>
   </div>
 </section>
+<?php endif; ?>
 <script data-live-rerun>
 (function () { var n = document.querySelector('[data-cv-chips]'); if (!n) return;
   n.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return;
     n.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-    document.querySelectorAll('.cv-item[data-st]').forEach(function (it) { it.hidden = !!b.dataset.f && it.dataset.st !== b.dataset.f; }); });
+    var shown = 0; document.querySelectorAll('.cv-item[data-st]').forEach(function (it) { it.hidden = it.dataset.st !== b.dataset.f; if (!it.hidden) shown++; }); var nn = document.querySelector('[data-cv-none]'); if (nn) nn.hidden = shown > 0; });
+  var on = n.querySelector('button.on'); if (on) { var sh = 0; document.querySelectorAll('.cv-item[data-st]').forEach(function (it) { if (!it.hidden) sh++; }); var nn0 = document.querySelector('[data-cv-none]'); if (nn0 && document.querySelector('.cv-item')) nn0.hidden = sh > 0; }
 })();
 </script>
 <?php endif; ?>
-<link rel="stylesheet" href="/assets/css/chat.css?v=11">
+<link rel="stylesheet" href="/assets/css/chat.css?v=12">
 <?php view('layout/footer', compact('active', 'providerMode'));
