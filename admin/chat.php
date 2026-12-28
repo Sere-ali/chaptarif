@@ -104,6 +104,16 @@ if ($uid):
   <div class="cv-adm">
     <div class="cv-adm-t"><span class="cv-ticket-ic"><?= $ck[2] ?></span><div><b><?= e($ck[3]) ?> · <span class="mono"><?= e($conv['ref']) ?></span></b>
       <small>Ouvert le <?= e(fmt_date($conv['created_at'], true)) ?><?php if ($cb): ?> · Réservation <a href="/admin/reservation?id=<?= (int) $cb['id'] ?>" class="mono"><?= e($cb['ref']) ?></a> — <?= e($cb['title']) ?> <?= status_badge($cb['status']) ?><?php endif; ?></small></div></div>
+    <?php // Identification automatique : demandeur, client et prestataire retrouvés à partir de la réservation.
+      $reqPro = str_starts_with((string) $conv['kind'], 'pro');
+      $idCl = $cb && $cb['user_id'] ? one('SELECT id, name, phone, client_no FROM users WHERE id = ?', [$cb['user_id']]) : (!$reqPro ? $u : null);
+      $idPv = $cb && $cb['provider_id'] ? one('SELECT id, name, phone, provider_no, universe FROM providers WHERE id = ?', [$cb['provider_id']]) : ($reqPro ? $prov : null); ?>
+    <div class="cv-adm-id">
+      <span>Demandeur : <b><?= $reqPro ? 'Prestataire' : 'Client' ?></b></span>
+      <?php if ($idCl): ?><span>Client : <b><?= e($idCl['name'] ?: 'Sans nom') ?></b> · <?= e(fmt_phone($idCl['phone'] ?? '')) ?></span><?php endif; ?>
+      <?php if ($idPv): ?><span>Prestataire : <b><?= e($idPv['name']) ?></b> · <?= e(fmt_phone($idPv['phone'] ?? '')) ?></span><?php endif; ?>
+      <?php if ($cb): ?><span>Réservation : <a href="/admin/reservation?id=<?= (int) $cb['id'] ?>" class="mono"><?= e($cb['ref']) ?></a> · <?= e($cb['title']) ?></span><?php else: ?><span>Aucune réservation : message général</span><?php endif; ?>
+    </div>
     <form method="post" class="cv-adm-st"><?= csrf_field() ?><input type="hidden" name="action" value="status">
       <?php foreach (CONV_STATUSES as $sk => [$sl, $sc]): ?><button name="status" value="<?= $sk ?>" class="cv-st cv-<?= $sc ?><?= $conv['status'] === $sk ? ' on' : '' ?>"><?= $conv['status'] === $sk ? '● ' : '' ?><?= e($sl) ?></button><?php endforeach; ?>
     </form>
@@ -146,7 +156,7 @@ if ($uid):
   <?php foreach (CONV_STATUSES as $sk => [$sl, $sc]): ?><a href="/admin/chat?st=<?= $sk ?>" class="<?= $st === $sk ? 'on' : '' ?>"><?= e($sl) ?> <b><?= (int) ($cnt[$sk] ?? 0) ?></b></a><?php endforeach; ?>
 </nav>
 <?php endif; ?>
-<link rel="stylesheet" href="/assets/css/chat.css?v=10">
+<link rel="stylesheet" href="/assets/css/chat.css?v=11">
 <input type="search" class="cd-search" style="max-width:none;width:100%;margin-bottom:12px" placeholder="Rechercher un nom, un numéro ou un dossier…" data-cd-search>
 <div class="panel chat-list">
   <?php if (!$threads && empty($convs) && !$others): ?><p class="muted" style="padding:16px">Aucune conversation pour le moment.</p><?php endif; ?>

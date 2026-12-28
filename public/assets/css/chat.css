@@ -260,3 +260,22 @@ a.wa-about:hover { background: #DCE8FD; }
 .wa-sys-box small { display: block; color: #3b4a54; font-size: .82rem; margin-top: 2px; }
 .wa-foot-note.info { margin: 8px 12px; padding: 12px 14px 12px 40px; border-radius: 14px; background: #E8EEF0; border: 1px solid #d5dde1; color: #1f2c34; font-size: .88rem; text-align: left; position: relative; }
 .wa-foot-note.info::before { content: "i"; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; border: 2px solid #1f2c34; border-radius: 50%; font-weight: 800; font-size: .72rem; display: flex; align-items: center; justify-content: center; }
+/* Nouvelle demande en 2 étapes (déc. 2026) */
+.cv-back { background: none; border: 0; font-size: 2rem; line-height: 1; cursor: pointer; text-decoration: none; }
+.cv-err { color: #B42318; font-weight: 700; margin: 8px 2px 0; }
+.cv-dd { border: 1.5px solid #D5DEDA; border-radius: 16px; background: #fff; }
+.cv-dd[open] { border-color: #137A3C; }
+.cv-dd summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.cv-dd summary::-webkit-details-marker { display: none; }
+.cv-dd summary > span, .cv-dd-c { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cv-dd b { font-size: 1rem; } .cv-dd small { color: #4B5B67; font-size: .88rem; }
+.cv-dd-list { border-top: 1px solid #E7EEEA; max-height: 320px; overflow-y: auto; }
+.cv-dd-o { display: flex; padding: 12px 14px; border-bottom: 1px solid #F0F4F2; cursor: pointer; }
+.cv-dd-o:last-child { border-bottom: 0; } .cv-dd-o:has(input:checked) { background: #F4FBF7; }
+.cv-dd-o input { position: absolute; opacity: 0; pointer-events: none; }
+.cv-msg { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1.5px solid #D5DEDA; border-radius: 16px; font: inherit; resize: vertical; min-height: 130px; }
+.cv-msg:focus { outline: none; border-color: #137A3C; }
+.cv-count { text-align: right; color: #5B6B77; font-size: .85rem; margin-top: 4px; }
+.cv-go svg { margin-right: 8px; }
+.cv-adm-id { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0 2px; padding: 10px 12px; background: #F2F8F5; border-radius: 12px; font-size: .9rem; }
+.cv-adm-id b { color: #0B3D2B; }

@@ -8,15 +8,17 @@
 
 /** Types de demande : [libellé du choix, préfixe du dossier, icône, libellé court]. */
 const CONV_KINDS = [
-    'question'      => ['Poser une question', 'QST', '❓', 'Question'],
-    'reclamation'   => ['Signaler un problème – faire une réclamation', 'REC', '⚠️', 'Réclamation'],
+    'reservation'   => ['Une réservation', 'RES', '📅', 'Réservation'],
+    'question'      => ['Une question générale', 'QST', '❓', 'Question'],
+    'reclamation'   => ['Une réclamation', 'REC', '⚠️', 'Réclamation'],
     'modification'  => ['Modifier ma réservation', 'MOD', '✏️', 'Modification'],
     'remboursement' => ['Demander un remboursement', 'RMB', '💸', 'Remboursement'],
     'autre'         => ['Autre demande', 'DEM', '💬', 'Demande'],
     'assistance'    => ['Assistance ChapTarif', 'AST', '🛟', 'Assistance'],
     // Prestataires
-    'pro_question'    => ['Poser une question', 'PQS', '❓', 'Question'],
-    'pro_reservation' => ['Un problème avec une réservation', 'PRS', '⚠️', 'Réservation'],
+    'pro_question'    => ['Une information', 'PQS', 'ℹ️', 'Information'],
+    'pro_reservation' => ['Une prestation / réservation', 'PRS', '📅', 'Prestation'],
+    'pro_signalement' => ['Un signalement / problème', 'PSG', '⚠️', 'Signalement'],
     'pro_paiement'    => ['Paiement / mes gains', 'PPA', '💰', 'Paiement'],
     'pro_dossier'     => ['Mon dossier et mes documents', 'PDO', '📄', 'Dossier'],
     'pro_annonce'     => ['Mes annonces et mon profil', 'PAN', '📢', 'Annonce'],
@@ -26,7 +28,55 @@ const CONV_KINDS = [
 /** Types de demande proposés : ceux du client, ou ceux du prestataire. */
 function conv_kinds_for(bool $pro): array
 {
-    return array_filter(CONV_KINDS, fn($v, $k) => $k !== 'assistance' && str_starts_with($k, 'pro_') === $pro, ARRAY_FILTER_USE_BOTH);
+    // Les anciens types (modification, remboursement, paiement, dossier, annonce) restent lisibles mais ne sont plus proposés.
+    $keys = $pro ? ['pro_reservation', 'pro_question', 'pro_signalement', 'pro_autre'] : ['reservation', 'question', 'reclamation', 'autre'];
+    return array_intersect_key(CONV_KINDS, array_flip($keys)) ;
+}
+
+/** Types de demande qui portent sur une réservation / prestation précise. */
+function conv_needs_booking(string $kind): bool { return in_array($kind, ['reservation', 'pro_reservation'], true); }
+
+/** Réservations proposées pour une nouvelle demande, avec le nom du client (côté prestataire). */
+function conv_pick_bookings(array $me, bool $pro): array
+{
+    return $pro
+        ? all("SELECT b.id, b.ref, b.universe, b.title, b.details, b.service_date, b.status, b.provider_id, u.name AS cname FROM bookings b JOIN providers p ON p.id = b.provider_id LEFT JOIN users u ON u.id = b.user_id WHERE p.phone = ? AND b.paid_at IS NOT NULL AND b.status <> 'ANNULE' ORDER BY b.id DESC LIMIT 30", [$me['phone'] ?? ''])
+        : all("SELECT b.id, b.ref, b.universe, b.title, b.details, b.service_date, b.status, b.provider_id, NULL AS cname FROM bookings b WHERE b.user_id = ? AND b.status <> 'ANNULE' ORDER BY b.id DESC LIMIT 30", [$me['id']]);
+}
+
+/**
+ * Crée la demande complète depuis le formulaire (objet, réservation, message) : le client / le prestataire concerné est
+ * retrouvé automatiquement à partir de la réservation. Retourne [id de conversation, erreur].
+ */
+function conv_create_from_form(array $me, bool $pro, array $in): array
+{
+    $uid = (int) $me['id'];
+    $kind = (string) ($in['kind'] ?? '');
+    if (!isset(conv_kinds_for($pro)[$kind])) return [0, 'Choisissez ce que concerne votre demande.'];
+    $body = trim(mb_substr((string) ($in['body'] ?? ''), 0, 500));
+    if ($body === '') return [0, 'Écrivez votre message.'];
+    if ((int) val('SELECT COUNT(*) FROM conversations WHERE user_id = ? AND created_at > ?', [$uid, date('Y-m-d H:i:s', time() - 3600)]) >= 10) return [0, 'Trop de demandes en peu de temps : patientez un moment.'];
+    $bid = (int) ($in['booking'] ?? 0); $b = null; $about = null;
+    if ($bid) {
+        $b = $pro
+            ? one('SELECT b.id, b.ref, b.title, b.provider_id, u.name AS cname FROM bookings b JOIN providers p ON p.id = b.provider_id LEFT JOIN users u ON u.id = b.user_id WHERE b.id = ? AND p.phone = ?', [$bid, $me['phone'] ?? ''])
+            : one('SELECT id, ref, title, provider_id FROM bookings WHERE id = ? AND user_id = ?', [$bid, $uid]);
+        if (!$b) return [0, 'Réservation introuvable.'];
+    } elseif (conv_needs_booking($kind) && conv_pick_bookings($me, $pro)) {
+        return [0, $pro ? 'Choisissez la prestation concernée.' : 'Choisissez la réservation concernée.'];
+    }
+    if ($b) {
+        if ($pro) $about = 'Pour le client ' . ($b['cname'] ?: 'client') . ' (réservation ' . $b['ref'] . ')';
+        elseif ($b['provider_id'] && ($pn = val('SELECT name FROM providers WHERE id = ?', [$b['provider_id']]))) $about = 'Pour le prestataire ' . $pn . ' (réservation ' . $b['ref'] . ')';
+    } elseif (!$pro && ($pv = (int) ($in['prestataire'] ?? 0)) && ($pn = val("SELECT name FROM providers WHERE id = ? AND active = 1 AND kyc_status = 'verified'", [$pv]))) {
+        $about = 'Pour le prestataire ' . $pn;
+    }
+    $cid = conv_create($uid, $kind, $b ? (int) $b['id'] : null, $b ? null : conv_kind($kind)[3], $about);
+    insert('chat_messages', ['user_id' => $uid, 'conversation_id' => $cid, 'sender' => 'user', 'body' => $body, 'about' => $about, 'read_by_user' => 1, 'read_by_admin' => 0, 'created_at' => now()]);
+    $c = one('SELECT * FROM conversations WHERE id = ?', [$cid]);
+    insert('chat_messages', ['user_id' => $uid, 'conversation_id' => $cid, 'sender' => 'admin', 'body' => conv_welcome($c), 'read_by_user' => 1, 'read_by_admin' => 1, 'created_at' => now()]);
+    conv_touch($cid, true);
+    return [$cid, null];
 }
 
 /** Statuts : [libellé, couleur]. */
@@ -93,7 +143,7 @@ function conv_bookings(array $convs): array
     $ids = array_values(array_unique(array_filter(array_map(fn($c) => (int) ($c['booking_id'] ?? 0), $convs))));
     if (!$ids) return [];
     $o = [];
-    foreach (all('SELECT id, ref, universe, title, details, service_date, status, provider_id FROM bookings WHERE id IN (' . implode(',', $ids) . ')') as $b) $o[(int) $b['id']] = $b;
+    foreach (all('SELECT id, ref, universe, title, details, service_date, status, provider_id, user_id FROM bookings WHERE id IN (' . implode(',', $ids) . ')') as $b) $o[(int) $b['id']] = $b;
     return $o;
 }
 

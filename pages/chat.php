@@ -8,7 +8,7 @@ $isAjax = ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch';
 // Espace prestataire : un seul fil avec l'équipe ChapTarif (messages sans conversation).
 // Client : une conversation par demande, avec numéro de dossier et statut.
 // ---------------------------------------------------------------------------
-$conv = null; $cid = 0; $about = null; $pourQ = '';
+$conv = null; $cid = 0; $about = null; $pourQ = ''; $preBooking = 0; $preProv = 0;
 $legacy = false; $P = $providerMode ? '&pro=1' : ''; $CH = $providerMode ? '/chat?pro=1' : '/chat';
 if ($providerMode) {
     $legacy = !empty($_GET['general']) || !empty($_GET['client']);
@@ -20,16 +20,10 @@ if ($providerMode) {
     $scope = 'conversation_id IS NULL';
     $url = '/chat?pro=1' . ($legacy ? ($pourQ ?: '&general=1') : '');
     if (!$legacy) {
-        // Nouvelle demande du prestataire
+        // Nouvelle demande du prestataire (objet + prestation + message en un seul envoi)
         if (is_post() && ($_POST['action'] ?? '') === 'create') {
-            $kind = (string) ($_POST['kind'] ?? '');
-            if (!isset(conv_kinds_for(true)[$kind])) { flash('error', 'Choisissez ce que vous souhaitez faire.'); redirect('/chat?pro=1&new=1'); }
-            $bid = (int) ($_POST['booking'] ?? 0);
-            $b = $bid ? one('SELECT b.id, b.ref, b.title FROM bookings b JOIN providers p ON p.id = b.provider_id WHERE b.id = ? AND p.phone = ?', [$bid, $me['phone']]) : null;
-            if ($kind === 'pro_reservation' && !$b && val("SELECT 1 FROM bookings b JOIN providers p ON p.id = b.provider_id WHERE p.phone = ? AND b.paid_at IS NOT NULL AND b.status <> 'ANNULE'", [$me['phone']])) { flash('error', 'Choisissez la réservation concernée.'); redirect('/chat?pro=1&new=1'); }
-            if ((int) val('SELECT COUNT(*) FROM conversations WHERE user_id = ? AND created_at > ?', [$uid, date('Y-m-d H:i:s', time() - 3600)]) >= 10) { flash('error', 'Trop de demandes en peu de temps : patientez un moment.'); redirect('/chat?pro=1'); }
-            $newId = conv_create($uid, $kind, $b ? (int) $b['id'] : null, $b ? null : conv_kind($kind)[3], null);
-            $c = one('SELECT * FROM conversations WHERE id = ?', [$newId]);
+            [$newId, $cerr] = conv_create_from_form($me, true, $_POST);
+            if ($cerr) { flash('error', $cerr); redirect('/chat?pro=1&new=1'); }
             redirect('/chat?pro=1&c=' . $newId);
         }
         $cid = (int) ($_GET['c'] ?? 0);
@@ -42,25 +36,13 @@ if ($providerMode) {
     }
 } else {
     // Anciens liens : « Écrire au prestataire » → nouvelle conversation pré-remplie.
-    $preBooking = 0; $preProv = 0;
     if (!empty($_GET['pour'])) $preBooking = (int) val('SELECT id FROM bookings WHERE id = ? AND user_id = ?', [(int) $_GET['pour'], $uid]);
     if (!empty($_GET['prestataire'])) $preProv = (int) val("SELECT id FROM providers WHERE id = ? AND active = 1 AND kyc_status = 'verified'", [(int) $_GET['prestataire']]);
 
-    // Création d'une conversation
+    // Création d'une conversation (objet + réservation + message en un seul envoi)
     if (is_post() && ($_POST['action'] ?? '') === 'create') {
-        $kind = (string) ($_POST['kind'] ?? '');
-        if (!isset(CONV_KINDS[$kind]) || $kind === 'assistance') { flash('error', 'Choisissez ce que vous souhaitez faire.'); redirect('/chat?new=1'); }
-        $bid = (int) ($_POST['booking'] ?? 0);
-        $b = $bid ? one('SELECT id, ref, title, provider_id FROM bookings WHERE id = ? AND user_id = ?', [$bid, $uid]) : null;
-        if (in_array($kind, ['reclamation', 'modification', 'remboursement'], true) && !$b && val("SELECT 1 FROM bookings WHERE user_id = ? AND status <> 'ANNULE'", [$uid])) { flash('error', 'Choisissez la réservation concernée.'); redirect('/chat?new=1'); }
-        $recent = (int) val('SELECT COUNT(*) FROM conversations WHERE user_id = ? AND created_at > ?', [$uid, date('Y-m-d H:i:s', time() - 3600)]);
-        if ($recent >= 10) { flash('error', 'Trop de demandes en peu de temps : patientez un moment.'); redirect('/chat'); }
-        $ab = null;
-        $pv = (int) ($_POST['prestataire'] ?? 0);
-        if (!empty($_POST['pour_presta']) && $b && $b['provider_id'] && ($pn = val('SELECT name FROM providers WHERE id = ?', [$b['provider_id']]))) $ab = 'Pour le prestataire ' . $pn . ' (réservation ' . $b['ref'] . ')';
-        elseif ($pv && ($pn = val("SELECT name FROM providers WHERE id = ? AND active = 1 AND kyc_status = 'verified'", [$pv]))) $ab = 'Pour le prestataire ' . $pn;
-        $newId = conv_create($uid, $kind, $b ? (int) $b['id'] : null, $b ? null : conv_kind($kind)[3], $ab);
-        $c = one('SELECT * FROM conversations WHERE id = ?', [$newId]);
+        [$newId, $cerr] = conv_create_from_form($me, false, $_POST);
+        if ($cerr) { flash('error', $cerr); redirect('/chat?new=1'); }
         redirect('/chat?c=' . $newId);
     }
 
@@ -184,59 +166,85 @@ if ($conv) {
 $title = 'Chat';
 view('layout/header', compact('title', 'active', 'providerMode'));
 
-// ---- Client : nouvelle conversation ----
+// ---- Nouvelle demande : étape 1 = objet, étape 2 = réservation (automatique) + message ----
 if (isset($_GET['new']) || (!$providerMode && ($preBooking || $preProv))):
-    $bks = $providerMode
-        ? all("SELECT b.id, b.ref, b.universe, b.title, b.details, b.service_date, b.status, b.provider_id FROM bookings b JOIN providers p ON p.id = b.provider_id WHERE p.phone = ? AND b.paid_at IS NOT NULL AND b.status <> 'ANNULE' ORDER BY b.id DESC LIMIT 8", [$me['phone']])
-        : all("SELECT id, ref, universe, title, details, service_date, status, provider_id FROM bookings WHERE user_id = ? AND status <> 'ANNULE' ORDER BY id DESC LIMIT 8", [$uid]);
-    $preKind = !$providerMode && ($preBooking || $preProv) ? 'question' : '';
+    $bks = conv_pick_bookings($me, $providerMode);
+    $preKind = !$providerMode && $preBooking ? 'reservation' : (!$providerMode && $preProv ? 'question' : '');
+    $kinds = conv_kinds_for($providerMode);
+    $needKinds = $providerMode ? ['pro_reservation'] : ['reservation']; $optKinds = $providerMode ? ['pro_signalement'] : ['reclamation'];
+    $kIc = ['reservation' => '📅', 'pro_reservation' => '📅', 'question' => '❓', 'pro_question' => 'ℹ️', 'reclamation' => '⚠️', 'pro_signalement' => '⚠️', 'autre' => '⋯', 'pro_autre' => '⋯'];
 ?>
 <section class="cv-wrap">
-  <header class="cv-top"><h1>Nouvelle demande</h1></header>
   <form method="post" action="<?= e($CH) ?>" class="cv-new" data-cv-new>
     <?= csrf_field() ?><input type="hidden" name="action" value="create">
     <?php if ($preProv): ?><input type="hidden" name="prestataire" value="<?= $preProv ?>"><?php endif; ?>
-    <?php if ($preBooking): ?><input type="hidden" name="pour_presta" value="1"><?php endif; ?>
-    <h2 class="cv-q">Que souhaitez-vous faire ?</h2>
-    <div class="cv-opts">
-      <?php foreach (conv_kinds_for($providerMode) as $kk => $kv): ?>
-        <label class="cv-opt"><input type="radio" name="kind" value="<?= $kk ?>" <?= $preKind === $kk ? 'checked' : '' ?> required><span class="cv-opt-ic"><?= $kv[2] ?></span><span class="cv-opt-l"><?= e($kv[0]) ?></span><i class="cv-dot"></i></label>
-      <?php endforeach; ?>
+    <div data-cv-s1>
+      <header class="cv-top"><a class="cv-back" href="<?= e($CH) ?>" aria-label="Retour">‹</a><h1>Nouvelle demande</h1></header>
+      <h2 class="cv-q">Votre demande concerne :</h2>
+      <div class="cv-opts">
+        <?php foreach ($kinds as $kk => $kv): ?>
+          <label class="cv-opt"><input type="radio" name="kind" value="<?= $kk ?>" <?= $preKind === $kk ? 'checked' : '' ?>><span class="cv-opt-ic"><?= $kIc[$kk] ?? $kv[2] ?></span><span class="cv-opt-l"><?= e($kv[0]) ?></span><i class="cv-dot"></i></label>
+        <?php endforeach; ?>
+      </div>
+      <p class="cv-err" data-cv-e1 hidden>Choisissez ce que concerne votre demande.</p>
+      <button type="button" class="btn btn-primary btn-block cv-go" data-cv-next>Suivant</button>
     </div>
-    <?php if ($providerMode && !$bks): ?><input type="hidden" name="booking" value="0"><?php else: ?>
-    <div data-cv-bk<?= ($preBooking || !$bks) ? '' : ' hidden' ?>>
-    <h2 class="cv-q" data-cv-bkq>Cela concerne-t-il une réservation ?</h2>
-    <div class="cv-opts">
-      <?php foreach ($bks as $bk): $w = conv_booking_when($bk); ?>
-        <label class="cv-opt cv-opt-bk"><input type="radio" name="booking" value="<?= (int) $bk['id'] ?>" <?= $preBooking === (int) $bk['id'] ? 'checked' : '' ?>><span class="cv-th"><?= conv_thumb($bk) ?></span><span class="cv-opt-l"><b><?= e($bk['title']) ?></b><small><span class="mono"><?= e($bk['ref']) ?></span><?= $w['date'] ? ' · ' . e($w['date']) : '' ?><?= $w['time'] ? ' · ' . e($w['time']) : '' ?></small></span><i class="cv-dot"></i></label>
-      <?php endforeach; ?>
-      <label class="cv-opt" data-cv-none><input type="radio" name="booking" value="0" <?= !$providerMode && $preBooking ? '' : 'checked' ?>><span class="cv-opt-ic">📄</span><span class="cv-opt-l">Aucune réservation / Autre sujet</span><i class="cv-dot"></i></label>
+    <div data-cv-s2 hidden>
+      <header class="cv-top"><button type="button" class="cv-back" data-cv-prev aria-label="Retour">‹</button><h1>Nouvelle demande</h1></header>
+      <div data-cv-bk>
+        <h2 class="cv-q" data-cv-bkq><?= $providerMode ? 'Sélectionnez la prestation concernée :' : 'Sélectionnez la réservation concernée :' ?></h2>
+        <?php if ($bks): ?>
+        <details class="cv-dd" data-cv-dd>
+          <summary><span data-cv-sel></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="cv-dd-list">
+            <label class="cv-dd-o" data-cv-none><input type="radio" name="booking" value="0"><span class="cv-dd-c"><b>Aucune réservation concernée</b><small>Message général à l’équipe ChapTarif</small></span></label>
+            <?php foreach ($bks as $i => $bk): $w = conv_booking_when($bk); ?>
+              <label class="cv-dd-o"><input type="radio" name="booking" value="<?= (int) $bk['id'] ?>" <?= ($preBooking ? $preBooking === (int) $bk['id'] : $i === 0) ? 'checked' : '' ?>>
+                <span class="cv-dd-c"><b><?= $providerMode ? 'Réservation n° ' . e($bk['ref']) : e($bk['title']) ?></b>
+                  <small><?= $providerMode ? 'Client : ' . e($bk['cname'] ?: 'client') : 'Réservation n° ' . e($bk['ref']) ?></small>
+                  <small><?= $providerMode ? e($bk['title']) . ' – ' : '' ?><?= e(trim($w['date'] . ($w['time'] ? ' · ' . $w['time'] : ''))) ?></small></span></label>
+            <?php endforeach; ?>
+          </div>
+        </details>
+        <?php else: ?><p class="cv-empty" style="text-align:left"><?= $providerMode ? 'Vous n’avez pas encore de prestation : votre message sera envoyé comme demande générale.' : 'Vous n’avez pas encore de réservation : votre message sera envoyé comme demande générale.' ?></p><input type="hidden" name="booking" value="0"><?php endif; ?>
+      </div>
+      <h2 class="cv-q">Votre message</h2>
+      <textarea name="body" class="cv-msg" rows="5" maxlength="500" required placeholder="Écrivez votre message…" data-cv-body></textarea>
+      <div class="cv-count"><span data-cv-n>0</span>/500</div>
+      <button class="btn btn-primary btn-block cv-go" data-cv-send><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg> Envoyer</button>
     </div>
-    </div>
-    <?php $needKinds = $providerMode ? ['pro_reservation'] : ['reclamation', 'modification', 'remboursement']; ?>
-    <script>
-    (function () {
-      var f = document.querySelector('[data-cv-new]'), box = f && f.querySelector('[data-cv-bk]'); if (!box) return;
-      var NEED = <?= json_encode($needKinds) ?>, pre = <?= ($preBooking ? 'true' : 'false') ?>, hasBk = <?= $bks ? 'true' : 'false' ?>;
-      var none = box.querySelector('[data-cv-none]'), nr = none.querySelector('input'), rs = box.querySelectorAll('input[name=booking]:not([value="0"])'), q = box.querySelector('[data-cv-bkq]');
-      function upd() {
-        var k = f.querySelector('input[name=kind]:checked'), need = !!k && NEED.indexOf(k.value) > -1;
-        box.hidden = !(need || pre);
-        q.textContent = need ? 'Quelle réservation est concernée ?' : 'Cela concerne-t-il une réservation ?';
-        var forced = need && hasBk;
-        none.hidden = forced;
-        rs.forEach(function (r, i) { r.required = forced && i === 0; });
-        if (forced) { if (nr.checked) nr.checked = false; }
-        else if (!pre && !box.querySelector('input[name=booking]:checked')) nr.checked = true;
-        else if (!pre && !need) nr.checked = true;
-      }
-      f.addEventListener('change', upd); upd();
-    })();
-    </script>
-    <?php endif; ?>
-    <button class="btn btn-primary btn-block cv-go">Continuer ›</button>
   </form>
 </section>
+<script>
+(function () {
+  var f = document.querySelector('[data-cv-new]'); if (!f) return;
+  var s1 = f.querySelector('[data-cv-s1]'), s2 = f.querySelector('[data-cv-s2]'), bk = f.querySelector('[data-cv-bk]'), dd = f.querySelector('[data-cv-dd]');
+  var NEED = <?= json_encode($needKinds) ?>, OPT = <?= json_encode($optKinds) ?>, hasBk = <?= $bks ? 'true' : 'false' ?>;
+  function kind() { var k = f.querySelector('input[name=kind]:checked'); return k ? k.value : ''; }
+  function paint() {
+    if (!dd) return; var c = dd.querySelector('input:checked'); var box = dd.querySelector('[data-cv-sel]');
+    box.innerHTML = c ? c.parentNode.querySelector('.cv-dd-c').innerHTML : '<b>Choisir…</b>';
+  }
+  function setup() {
+    var k = kind(), need = NEED.indexOf(k) > -1, opt = OPT.indexOf(k) > -1, show = hasBk && (need || opt);
+    bk.hidden = !show; if (!dd) return;
+    var none = dd.querySelector('[data-cv-none]'); none.hidden = need;
+    var cur = dd.querySelector('input:checked');
+    if (need && cur && cur.value === '0') { var first = dd.querySelector('input:not([value="0"])'); if (first) first.checked = true; }
+    if (!show) { var n0 = none.querySelector('input'); n0.checked = true; }
+    else if (!cur) { var first2 = dd.querySelector('input:not([value="0"])'); if (first2) first2.checked = true; }
+    paint();
+  }
+  f.querySelector('[data-cv-next]').addEventListener('click', function () {
+    if (!kind()) { f.querySelector('[data-cv-e1]').hidden = false; return; }
+    f.querySelector('[data-cv-e1]').hidden = true; setup(); s1.hidden = true; s2.hidden = false; window.scrollTo(0, 0);
+  });
+  f.querySelector('[data-cv-prev]').addEventListener('click', function () { s2.hidden = true; s1.hidden = false; });
+  if (dd) dd.addEventListener('change', function () { paint(); dd.open = false; });
+  var t = f.querySelector('[data-cv-body]'), n = f.querySelector('[data-cv-n]'); t.addEventListener('input', function () { n.textContent = t.value.length; });
+  if (kind() && <?= ($preBooking || $preProv) ? 'true' : 'false' ?>) { setup(); s1.hidden = true; s2.hidden = false; }
+})();
+</script>
 <?php
 else:
 // ---- Client : liste des conversations ----
@@ -299,5 +307,5 @@ else:
 })();
 </script>
 <?php endif; ?>
-<link rel="stylesheet" href="/assets/css/chat.css?v=10">
+<link rel="stylesheet" href="/assets/css/chat.css?v=11">
 <?php view('layout/footer', compact('active', 'providerMode'));
