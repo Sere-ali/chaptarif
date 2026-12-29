@@ -107,7 +107,7 @@ view('admin/header', compact('page', 'nav'));
     <ul class="rec-list"><?php foreach (array_slice($rec['anomalies'], 0, 30) as $a): ?><li><b class="mono"><?= e($a['ref']) ?></b> — <?= e($a['msg']) ?></li><?php endforeach; ?></ul>
   <?php endif; ?>
 </div>
-<?php if ($queue): $late = 0; foreach ($queue as $q0) if (strtotime((string) ($q0['validated_at'] ?: $q0['created_at'])) < time() - 86400) $late++; ?>
+<?php $late = 0; foreach ($queue as $q0) if (strtotime((string) ($q0['validated_at'] ?: $q0['created_at'])) < time() - 86400) $late++; ?>
 <div class="panel" id="versements">
   <div class="panel-h"><h2>Paiements validés à traiter <span class="badge badge-amber"><?= count($queue) ?></span></h2><span class="muted small">Délai de versement : 24 h maximum<?= $late ? ' · ⚠ ' . $late . ' en retard' : '' ?></span></div>
   <div class="tbl-wrap"><table class="tbl">
@@ -134,9 +134,9 @@ view('admin/header', compact('page', 'nav'));
         </td>
       </tr>
     <?php endforeach; ?>
+    <?php if (!$queue): ?><tr><td colspan="9" class="muted" style="text-align:center;padding:18px">Aucun paiement à traiter pour le moment. Les prestations validées par les clients apparaîtront ici.</td></tr><?php endif; ?>
     </tbody></table></div>
 </div>
-<?php endif; ?>
 <div class="panel">
   <div class="panel-h"><h2><?= $status ? 'Virements en attente' : 'Grand livre' ?></h2><span class="muted small"><?= $total ?> mouvement(s)</span></div>
   <div class="tbl-wrap"><table class="tbl">

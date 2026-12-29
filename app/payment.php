@@ -322,7 +322,7 @@ function reconcile_run(bool $checkGateway = true): array
             $res = saspay_call('GET', 'checkout-sessions/' . rawurlencode($id) . '/status/');
             $checked++;
             $st = strtoupper((string) ($res['data']['status'] ?? ''));
-            if ($st !== 'SUCCESS') $add($b['ref'], 'SasPay ne confirme pas ce paiement (statut : ' . ($st ?: 'inconnu') . ').');
+            if (!in_array($st, ['PAID', 'SUCCESS', 'COMPLETED'], true) && strtoupper((string) ($res['data']['transaction']['status'] ?? '')) !== 'SUCCESS') $add($b['ref'], 'SasPay ne confirme pas ce paiement (statut : ' . ($st ?: 'inconnu') . ').');
         }
     }
     $escrow = (int) val("SELECT COALESCE(SUM(total),0) FROM bookings WHERE status IN ('BLOQUE','EN_LITIGE')");
