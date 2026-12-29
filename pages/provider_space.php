@@ -281,7 +281,7 @@ view('layout/header', compact('title', 'active', 'providerMode'));
         <div class="k3"><small>En attente de validation</small><b><?= fcfa($attente) ?></b></div>
         <?php if ($echec): ?><div class="k4"><small>Échec du versement</small><b><?= fcfa($echec) ?></b></div><?php endif; ?>
       </div>
-      <p class="psn-fine">Vous recevez le prix de la prestation moins la commission ChapTarif, sur votre Mobile Money, dès que le client valide la prestation. « Fonds versés » n’apparaît qu’après confirmation du transfert.</p>
+      <p class="psn-fine">Vous recevez le prix de la prestation moins la commission ChapTarif, sur votre Mobile Money, dans un délai de 24 h maximum après la validation de la prestation. « Fonds versés » n’apparaît qu’après confirmation du transfert.</p>
       <h2 class="psn-h2">Détail</h2>
       <?php if (!$done): ?><p class="psn-empty">Pas encore de revenus.</p><?php endif; ?>
       <?php foreach ($done as $b): ?>

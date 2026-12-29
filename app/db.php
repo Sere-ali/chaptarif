@@ -3,7 +3,7 @@
  * Accès base de données : PostgreSQL (Render, via DATABASE_URL) ou SQLite (local).
  */
 
-const SCHEMA_VERSION = 49; // 41 déjà appliquée en production : ne pas réutiliser
+const SCHEMA_VERSION = 50; // 41 déjà appliquée en production : ne pas réutiliser
 const PROPERTY_TYPES = ['Studio', '1 chambre salon', '2 chambres salon', '3 chambres salon', '4 chambres salon', 'Villa', 'Duplex'];
 
 function db(): PDO
@@ -460,6 +460,15 @@ function db_migrate(): void
     if ($v > 0 && $v < 45) {
         q("DELETE FROM settings WHERE key = 'dossier_fee'");
         q("INSERT INTO settings (key, value) VALUES ('dossier_fee', '0')");
+    }
+
+    // v50 : barème de lancement — commission 12 % (transport, beauté, services à la personne), 15 % (immobilier).
+    if ($v > 0 && $v < 50) {
+        foreach (array_keys(universes()) as $uk) {
+            $val = $uk === 'immobilier' ? '15' : '12';
+            if (val('SELECT COUNT(*) FROM settings WHERE key = ?', ['commission_' . $uk])) q('UPDATE settings SET value = ? WHERE key = ?', [$val, 'commission_' . $uk]);
+            else q('INSERT INTO settings (key, value) VALUES (?, ?)', ['commission_' . $uk, $val]);
+        }
     }
 
     // v46 : un seul frais client, « frais de gestion » : 500 F fixes sur chaque réservation (demande de la fondatrice).

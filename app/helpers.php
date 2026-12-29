@@ -325,6 +325,8 @@ function status_badge(string $s): string
 function payout_labels(): array
 {
     return [
+        'A_VALIDER_GESTION' => ['Versement en cours', 'amber'],
+        'A_VALIDER_FINANCE' => ['Versement en cours', 'amber'],
         'EN_COURS' => ['Versement en cours', 'amber'],
         'EFFECTUE' => ['Terminé · Fonds versés', 'green'],
         'ECHEC'    => ['Échec du versement', 'red'],

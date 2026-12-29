@@ -7,6 +7,19 @@ if (is_post() && ($_POST['action'] ?? '') === 'reconcile') {
     $r['anomalies'] ? flash('error', count($r['anomalies']) . ' anomalie(s) détectée(s) : voir le rapprochement.') : flash('success', 'Rapprochement OK : réservations, grand livre et paiements reçus concordent.');
     redirect('/admin/finances');
 }
+// Circuit de versement manuel : 1) Gestion valide le net à reverser, 2) Finance valide définitivement, 3) virement SasPay puis enregistrement.
+if (is_post() && in_array($_POST['action'] ?? '', ['gestion_valider', 'finance_valider'], true)) {
+    stepup_require($me, '/admin/finances');
+    $t = one("SELECT * FROM transactions WHERE id = ? AND type = 'REVERSEMENT'", [(int) ($_POST['id'] ?? 0)]);
+    $gest = $_POST['action'] === 'gestion_valider';
+    if ($t && $t['status'] === ($gest ? 'A_VALIDER_GESTION' : 'A_VALIDER_FINANCE') && ($gest || is_super($me))) {
+        $new = $gest ? 'A_VALIDER_FINANCE' : 'A_VIRER';
+        q("UPDATE transactions SET status = ?, note = COALESCE(note,'') || ? WHERE id = ? AND status = ?", [$new, ' · ' . ($gest ? 'montant validé par Gestion' : 'validé définitivement par Finance') . ' (' . ($me['name'] ?: $me['email']) . ') le ' . now(), $t['id'], $t['status']]);
+        audit($gest ? 'finances.gestion_valide' : 'finances.finance_valide', 'REVERSEMENT #' . $t['id'], ['montant' => $t['amount']]);
+        flash('success', $gest ? 'Montant validé et transmis à Finance.' : 'Versement validé : effectuez le virement sur SasPay puis enregistrez-le.');
+    } else flash('error', $gest ? 'Action impossible sur ce versement.' : 'Seule la Finance (super administrateur) peut valider définitivement.');
+    redirect('/admin/finances');
+}
 if (is_post() && in_array($_POST['action'] ?? '', ['payout_retry', 'payout_sync'], true)) {
     stepup_require($me, '/admin/finances');
     $t = one('SELECT * FROM transactions WHERE id = ?', [(int) ($_POST['id'] ?? 0)]);
@@ -20,6 +33,7 @@ if (is_post() && in_array($_POST['action'] ?? '', ['payout_retry', 'payout_sync'
 if (is_post()) {
     stepup_require($me, '/admin/finances');
     $t = one('SELECT * FROM transactions WHERE id = ?', [(int) ($_POST['id'] ?? 0)]);
+    if ($t && $t['type'] === 'REVERSEMENT' && !is_super($me)) { flash('error', 'Le virement aux prestataires est enregistré par la Finance (super administrateur).'); redirect('/admin/finances'); }
     if ($t && in_array($t['status'], ['A_VIRER', 'A_REMBOURSER', 'ECHEC'], true)) {
         $ref = mb_substr(trim((string) ($_POST['reference'] ?? '')), 0, 80);
         q("UPDATE transactions SET status = 'EFFECTUE', reference = ?, note = COALESCE(note,'') || ? WHERE id = ?", [$ref ?: $t['reference'], ' · confirmé par ' . ($me['name'] ?: $me['email']) . ' le ' . now(), $t['id']]);
@@ -39,6 +53,9 @@ $gmv = (int) val("SELECT COALESCE(SUM(total),0) FROM bookings WHERE status IN ('
 $nbPaid = (int) val("SELECT COUNT(*) FROM bookings WHERE status IN ('BLOQUE','VALIDE','EN_LITIGE')");
 $nbPaidToday = (int) val("SELECT COUNT(*) FROM bookings WHERE status IN ('BLOQUE','VALIDE','EN_LITIGE') AND paid_at >= ?", [date('Y-m-d') . ' 00:00:00']);
 
+$queue = all("SELECT t.*, b.ref, b.title, b.universe, b.total, b.commission, b.service_fee, b.provider_amount, b.validated_at, pr.name AS pname, pr.payout_method, pr.payout_number
+    FROM transactions t JOIN bookings b ON b.id = t.booking_id LEFT JOIN providers pr ON pr.id = t.provider_id
+    WHERE t.type = 'REVERSEMENT' AND t.status IN ('A_VALIDER_GESTION','A_VALIDER_FINANCE','A_VIRER') ORDER BY t.id");
 $type = (string) ($_GET['type'] ?? '');
 $status = (string) ($_GET['status'] ?? '');
 $w = 't.created_at BETWEEN ? AND ?'; $p = $range;
@@ -90,6 +107,36 @@ view('admin/header', compact('page', 'nav'));
     <ul class="rec-list"><?php foreach (array_slice($rec['anomalies'], 0, 30) as $a): ?><li><b class="mono"><?= e($a['ref']) ?></b> — <?= e($a['msg']) ?></li><?php endforeach; ?></ul>
   <?php endif; ?>
 </div>
+<?php if ($queue): $late = 0; foreach ($queue as $q0) if (strtotime((string) ($q0['validated_at'] ?: $q0['created_at'])) < time() - 86400) $late++; ?>
+<div class="panel" id="versements">
+  <div class="panel-h"><h2>Paiements validés à traiter <span class="badge badge-amber"><?= count($queue) ?></span></h2><span class="muted small">Délai de versement : 24 h maximum<?= $late ? ' · ⚠ ' . $late . ' en retard' : '' ?></span></div>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Mission</th><th>Service</th><th>Prestataire</th><th class="num">Montant TTC</th><th class="num">Commission</th><th class="num">Frais de gestion</th><th class="num">Net à verser</th><th>Étape</th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($queue as $r): $isLate = strtotime((string) ($r['validated_at'] ?: $r['created_at'])) < time() - 86400; $rate = rtrim(rtrim(number_format(commission_rate((string) $r['universe']), 1, ',', ''), '0'), ','); ?>
+      <tr<?= $isLate ? ' style="background:#FFF4F2"' : '' ?>>
+        <td class="mono"><a href="/admin/reservation?id=<?= (int) $r['booking_id'] ?>"><?= e($r['ref']) ?></a></td>
+        <td><?= e(universes()[$r['universe']]['name'] ?? $r['universe']) ?></td>
+        <td><?= e($r['pname'] ?: '—') ?><small class="muted" style="display:block"><?= e(trim(($r['payout_method'] ?? '') . ' ' . ($r['payout_number'] ?? ''))) ?></small></td>
+        <td class="num"><?= fcfa($r['total']) ?></td>
+        <td class="num"><?= fcfa($r['commission']) ?> <small class="muted">(<?= e($rate) ?> %)</small></td>
+        <td class="num"><?= fcfa((int) setting('gestion_fee', 500)) ?></td>
+        <td class="num"><b><?= fcfa($r['amount']) ?></b></td>
+        <td><?= ['A_VALIDER_GESTION' => '1. À valider (Gestion)', 'A_VALIDER_FINANCE' => '2. À valider (Finance)', 'A_VIRER' => '3. Virement SasPay à faire'][$r['status']] ?><?= $isLate ? ' <b style="color:#B42318">· en retard</b>' : '' ?></td>
+        <td>
+          <?php if ($r['status'] === 'A_VALIDER_GESTION'): ?>
+            <form method="post" data-stepup data-confirm="Le service a-t-il bien été rendu et le net à reverser est-il correct ? Il sera transmis à Finance."><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-primary btn-sm" name="action" value="gestion_valider">Valider et transmettre</button></form>
+          <?php elseif ($r['status'] === 'A_VALIDER_FINANCE'): ?>
+            <?php if (is_super($me)): ?><form method="post" data-stepup data-confirm="Valider définitivement ce montant à reverser ?"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><button class="btn btn-primary btn-sm" name="action" value="finance_valider">Valider définitivement</button></form><?php else: ?><small class="muted">Réservé à la Finance</small><?php endif; ?>
+          <?php elseif (is_super($me)): ?>
+            <form method="post" class="acts" data-stepup data-confirm="Confirmer que le virement a bien été effectué sur SasPay ?"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input name="reference" placeholder="Réf. SasPay" maxlength="80" style="width:110px"><button class="btn btn-primary btn-sm">Virement effectué</button></form>
+          <?php else: ?><small class="muted">Réservé à la Finance</small><?php endif; ?>
+        </td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody></table></div>
+</div>
+<?php endif; ?>
 <div class="panel">
   <div class="panel-h"><h2><?= $status ? 'Virements en attente' : 'Grand livre' ?></h2><span class="muted small"><?= $total ?> mouvement(s)</span></div>
   <div class="tbl-wrap"><table class="tbl">

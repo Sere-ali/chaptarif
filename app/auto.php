@@ -20,7 +20,7 @@ function auto_run(bool $force = false): array
     try { $r = reconcile_run(true); $out['rapprochement'] = (int) ($r['checked'] ?? 0); } catch (Throwable $e) { error_log('auto reconcile: ' . $e->getMessage()); }
     try { $out['versements'] = payout_sync_pending(50); } catch (Throwable $e) { error_log('auto payouts: ' . $e->getMessage()); }
 
-    $hours = (int) setting('auto_release_hours', '12');
+    $hours = (int) setting('auto_release_hours', '0');
     if ($hours > 0) {
         $limit = date('Y-m-d H:i:s', time() - $hours * 3600);
         $rows = all("SELECT b.* FROM bookings b WHERE b.status = 'BLOQUE' AND b.paid_at IS NOT NULL

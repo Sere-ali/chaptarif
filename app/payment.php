@@ -170,8 +170,8 @@ function payout_send(?array $provider, int $amount, string $ref, int $attempt = 
     if (payment_mode() === 'simulation') {
         return ['status' => 'EFFECTUE', 'reference' => 'SIM-PO-' . strtoupper(bin2hex(random_bytes(3))), 'note' => ''];
     }
-    $manual = ['status' => 'A_VIRER', 'reference' => 'PO-' . $ref];
-    if (!payout_auto_enabled()) return $manual + ['note' => 'Versement automatique désactivé : à effectuer à la main.'];
+    $manual = ['status' => 'A_VALIDER_GESTION', 'reference' => 'PO-' . $ref];
+    if (!payout_auto_enabled()) return $manual + ['note' => 'Validation manuelle en 2 étapes (Gestion puis Finance), puis virement SasPay sous 24 h maximum.'];
     $max = (int) setting('payout_max', 30000);
     if ($max > 0 && $amount > $max) return $manual + ['note' => 'Au-dessus du plafond automatique de ' . $max . ' F : à valider à la main.'];
     $net = payout_network($provider);
