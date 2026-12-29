@@ -92,6 +92,7 @@ $routes = [
     '/admin/reservations-non-abouties' => 'admin/abandoned.php',
     '/admin/client'         => 'admin/client_view.php',
     '/admin/finances'       => 'admin/finances.php',
+    '/admin/paiements'      => 'admin/paiements.php',
     '/admin/controle'       => 'admin/control.php',
     '/admin/messages'       => 'admin/messages.php',
     // Super admin uniquement

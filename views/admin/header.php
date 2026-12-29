@@ -33,6 +33,7 @@ $items = [
     ['abandoned', '/admin/reservations-non-abouties', '', 'Non abouties', 0],
     ['disputes', '/admin/litiges', '', 'Litiges', $disputes],
     ['finances', '/admin/finances', '', 'Finances & séquestre', 0],
+    ['payq', '/admin/paiements', '', 'Paiements à valider', (int) val("SELECT COUNT(*) FROM transactions WHERE type = 'REVERSEMENT' AND status IN ('A_VALIDER_GESTION','A_VALIDER_FINANCE','A_VIRER')")],
     ['control', '/admin/controle', '', 'Contrôle billets', 0],
     ['Catalogue', null],
     ['listings', '/admin/annonces', '', 'Annonces prestataires', $pendingListings],
@@ -183,6 +184,7 @@ $__subIco = ['nouveaux' => '<path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/>
         ['/admin/litiges?v=refuses', 'Refusés', 0, $__on('disputes') && $__curV === 'refuses'],
         ['/admin/litiges?v=clotures', 'Historique des litiges', 0, $__on('disputes') && $__curV === 'clotures']]],
     ['Finances', 'card', [
+        $__ok('payq') ? [$__hr['payq'] ?? '', 'Paiements à valider', (int) val("SELECT COUNT(*) FROM transactions WHERE type = 'REVERSEMENT' AND status IN ('A_VALIDER_GESTION','A_VALIDER_FINANCE','A_VIRER')"), $__on('payq')] : null,
         $__ok('finances') ? [$__hr['finances'] ?? '', 'Finances & séquestre', 0, $__on('finances')] : null,
         $__ok('control') ? [$__hr['control'] ?? '', 'Contrôle des billets', 0, $__on('control')] : null]],
     ['Gestion & paramètres', 'gear', [

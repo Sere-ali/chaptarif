@@ -29,7 +29,7 @@ if (!$ok) not_found(); // sans connexion, toute autre adresse = 404 (rien ne ré
 $routes = [
     '/' => ['dashboard', 'dash'], '/reservations' => ['bookings', 'bookings'], '/paiements' => ['payments', 'payments'],
     '/commissions' => ['commissions', 'commissions'], '/garantie-dommage' => ['garantie', 'garantie'],
-    '/remboursements' => ['refunds', 'refunds_lite'], '/reversements' => ['payouts', 'payouts'], '/grand-livre' => ['ledger', 'ledger'],
+    '/remboursements' => ['refunds', 'refunds_lite'], '/reversements' => ['payouts', 'payouts'], '/paiements-a-valider' => ['queue', 'payouts'], '/grand-livre' => ['ledger', 'ledger'],
     '/depenses' => ['expenses', 'expenses'], '/facturation' => ['invoices', 'invoices'], '/facture' => ['invoice', 'invoices'],
     '/rapports' => ['reports', 'reports'], '/parametres' => ['settings', '*'],
 ];

@@ -2,7 +2,7 @@
 $menu = [
     ['/', 'Tableau de bord', 'home', 'dash'], ['/reservations', 'Réservations & transactions', 'cal', 'bookings'], ['/paiements', 'Paiements', 'card', 'payments'],
     ['/commissions', 'Commissions', 'pct', 'commissions'], ['/garantie-dommage', 'Garantie Dommage', 'shield', 'garantie'],
-    ['/remboursements', 'Annulations & remboursements', 'undo', 'refunds_lite'], ['/reversements', 'Reversements prestataires', 'swap', 'payouts'],
+    ['/remboursements', 'Annulations & remboursements', 'undo', 'refunds_lite'], ['/paiements-a-valider', 'Paiements à valider', 'doc', 'payouts'], ['/reversements', 'Reversements prestataires', 'swap', 'payouts'],
     ['/grand-livre', 'Grand livre', 'book', 'ledger'], ['/depenses', 'Dépenses', 'db', 'expenses'], ['/facturation', 'Facturation', 'doc', 'invoices'],
     ['/rapports', 'Rapports & prévisions', 'chart', 'reports'], ['/parametres', 'Paramètres', 'gear', '*'],
 ];
