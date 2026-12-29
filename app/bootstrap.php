@@ -90,6 +90,7 @@ require APP . '/escrow.php';
 require APP . '/payment.php';
 require APP . '/sms.php';
 require APP . '/push.php';
+require APP . '/auto.php';
 require APP . '/mail.php';
 require APP . '/security.php';
 require APP . '/team.php';
@@ -98,4 +99,4 @@ require APP . '/conversations.php';
 require APP . '/webauthn.php';
 
 db_migrate();
-if (PHP_SAPI !== 'cli') maintenance_maybe();
+if (PHP_SAPI !== 'cli') { maintenance_maybe(); auto_maybe(); }

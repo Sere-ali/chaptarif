@@ -34,6 +34,7 @@ $routes = [
     '/paiement/simulateur'  => 'pages/pay_simulator.php',
     '/paiement/manuel'      => 'pages/pay_manual.php',
     '/webhook/saspay'       => 'pages/webhook_saspay.php',
+    '/cron/run'             => 'pages/cron_run.php',
     '/paiement/retour'      => 'pages/pay_return.php',
     '/connexion'            => 'pages/login.php',
     '/otp/envoyer'          => 'pages/otp_send.php',
@@ -123,12 +124,12 @@ if (isset($soonMap[$path]) && universe_closed($soonMap[$path])) { $soonUk = $soo
 if (!isset($routes[$path])) not_found();
 
 // Mode maintenance (le back-office reste accessible)
-if (setting('maintenance') === '1' && !str_starts_with($path, '/admin') && !is_admin() && !in_array($path, ['/sante', '/webhook/saspay', '/pulse.php'], true)) {
+if (setting('maintenance') === '1' && !str_starts_with($path, '/admin') && !is_admin() && !in_array($path, ['/sante', '/webhook/saspay', '/cron/run', '/pulse.php'], true)) {
     http_response_code(503);
     require ROOT . '/views/maintenance.php';
     exit;
 }
 
-if ($path !== '/webhook/saspay') csrf_check();
+if (!in_array($path, ['/webhook/saspay', '/cron/run'], true)) csrf_check();
 
 require ROOT . '/' . $routes[$path];
