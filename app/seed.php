@@ -27,7 +27,7 @@ function seed_all(): void
         'commission_chauffeur'  => '15',
         'gestion_fee'           => '500',
         'payout_auto'           => '0',
-        'auto_release_hours'    => '48',
+        'auto_release_hours'    => '12',
         'payout_max'            => '30000',
         'sponsor_price'         => '9999',
         'garantie_dommage_pct'  => '6.72',
