@@ -57,6 +57,16 @@ function site(): PDO
     return $pdo;
 }
 
+/** Connexion en écriture, réservée à la validation des versements (voir pages/queue.php) : une seule requête, champs et statuts fixés. */
+function site_rw(): PDO
+{
+    static $pdo = null;
+    if ($pdo) return $pdo;
+    $url = env('SITE_DATABASE_URL', env('DATABASE_URL'));
+    if ($url) return $pdo = opts(pg_pdo($url, false));
+    return $pdo = opts(new PDO('sqlite:' . env('SITE_SQLITE', ROOT . '/storage/site.sqlite')));
+}
+
 /** Données propres à Finance (comptes, journal, dépenses). */
 function fin(): PDO
 {
@@ -129,7 +139,7 @@ const ROLES = [
 ];
 const PERMS = [
     'superadmin' => ['*'],
-    'finance'    => ['dash', 'bookings', 'money', 'payments', 'commissions', 'garantie', 'refunds', 'payouts', 'ledger', 'expenses', 'expenses_write', 'expenses_approve', 'invoices', 'reports'],
+    'finance'    => ['dash', 'bookings', 'money', 'payments', 'commissions', 'garantie', 'refunds', 'payouts', 'payouts_validate', 'ledger', 'expenses', 'expenses_write', 'expenses_approve', 'invoices', 'reports'],
     'operation'  => ['bookings'],
     'support'    => ['bookings', 'refunds_lite'],
     'audit'      => ['dash', 'bookings', 'money', 'payments', 'commissions', 'garantie', 'refunds', 'payouts', 'ledger', 'expenses', 'invoices', 'reports'],

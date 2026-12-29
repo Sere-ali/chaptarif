@@ -1,5 +1,5 @@
 /* Service worker ChapTarif : cache des ressources statiques, réseau d'abord pour les pages */
-const CACHE = 'chaptarif-v70';
+const CACHE = 'chaptarif-v71';
 const ASSETS = ['/assets/css/app.css?v=131', '/assets/css/polish.css?v=9', '/assets/js/app.js?v=20', '/assets/js/polish.js?v=1', '/assets/img/logo.svg', '/manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });
