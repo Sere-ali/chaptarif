@@ -3,7 +3,7 @@
  * Accès base de données : PostgreSQL (Render, via DATABASE_URL) ou SQLite (local).
  */
 
-const SCHEMA_VERSION = 52; // 41 déjà appliquée en production : ne pas réutiliser
+const SCHEMA_VERSION = 53; // 41 déjà appliquée en production : ne pas réutiliser
 const PROPERTY_TYPES = ['Studio', '1 chambre salon', '2 chambres salon', '3 chambres salon', '4 chambres salon', 'Villa', 'Duplex'];
 
 function db(): PDO
@@ -305,6 +305,8 @@ function db_migrate(): void
         "ALTER TABLE users ADD COLUMN totp_recovery TEXT",
         "ALTER TABLE team_messages ADD COLUMN reply_to INTEGER",
         "ALTER TABLE users ADD COLUMN admin_scope TEXT",
+        "ALTER TABLE users ADD COLUMN commune TEXT",
+        "ALTER TABLE users ADD COLUMN address TEXT",
         "ALTER TABLE chat_messages ADD COLUMN conversation_id INTEGER",
         "ALTER TABLE chat_messages ADD COLUMN in_thread INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE contact_messages ADD COLUMN reply TEXT",

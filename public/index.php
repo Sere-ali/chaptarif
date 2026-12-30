@@ -40,6 +40,7 @@ $routes = [
     '/otp/envoyer'          => 'pages/otp_send.php',
     '/deconnexion'          => 'pages/logout.php',
     '/compte'               => 'pages/account.php',
+    '/profil'               => 'pages/profile.php',
     '/compte-cree'          => 'pages/account_created.php',
     '/cle-de-securite'      => 'pages/passkey_setup.php',
     '/passkey'              => 'pages/passkey.php',

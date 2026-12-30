@@ -2259,3 +2259,18 @@ body.ilm-open { overflow: hidden; }
 .rv-item{display:flex;gap:10px;background:#fff;border:1px solid #E3EAE5;border-radius:14px;padding:10px 12px;margin:8px 0}
 .rv-item p{margin:4px 0 0}
 .rv-av{width:38px;height:38px;border-radius:50%;background:#E6F6EC;color:#1E7A3C;display:grid;place-items:center;font-weight:800;flex:none}
+
+/* Profil client */
+.pf-h1{display:flex;align-items:center;gap:10px;font-size:1.7rem;color:#0F6B33;margin:6px 0 14px}
+.pf-back{font-size:2rem;line-height:1;color:#0F2A1C;text-decoration:none;padding:0 6px}
+.pf-me{display:flex;align-items:center;gap:14px;margin:6px 0 16px}
+.pf-me b{font-size:1.4rem;display:block}.pf-me small{display:inline-block;background:#E6F6EC;color:#0F6B33;font-weight:700;border-radius:10px;padding:4px 12px;margin-top:4px}
+.pf-av{width:64px;height:64px;border-radius:50%;background:#0F6B33;color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.4rem;flex:none}
+.pf-card{background:#fff;border:1.5px solid #CFE0EA;border-radius:18px;padding:14px;margin:0 0 12px}
+.pf-ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.pf-ch a{color:#0F6B33;font-size:1.3rem;text-decoration:none}
+.pf-dl{display:grid;grid-template-columns:1fr 1.2fr;gap:8px 10px;margin:8px 0 12px}.pf-dl dt{color:#44504A}.pf-dl dd{margin:0;font-weight:700;word-break:break-word}
+.pf-row{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #DDE6E0;border-radius:14px;padding:13px 14px;margin:0 0 8px;color:#0F2A1C;text-decoration:none;font-weight:700}
+.pf-row i{width:28px;height:28px;color:#0F6B33;flex:none}.pf-row i svg{width:28px;height:28px}.pf-row span{flex:1}.pf-row em{font-style:normal;font-size:1.6rem;color:#0F6B33}
+.pf-n{background:#D92D20;color:#fff;border-radius:999px;font-size:.78rem;padding:2px 8px;margin-left:6px}
+.pf-out{width:100%;margin-top:10px;background:#FDE8E8;color:#C0261B;border:0;border-radius:14px;padding:14px;font-weight:800;font-size:1rem;cursor:pointer}
+.pf-nt{display:block;background:#fff;border:1px solid #DDE6E0;border-radius:14px;padding:10px 12px;margin:8px 0;color:#0F2A1C;text-decoration:none}.pf-nt.new{border-color:#1E7A3C;background:#F3FAF5}.pf-nt span{display:block}
