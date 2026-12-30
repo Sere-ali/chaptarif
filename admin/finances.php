@@ -49,7 +49,7 @@ $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['from'] ?? '') ? $_GET['from']
 $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['to'] ?? '') ? $_GET['to'] : date('Y-m-d');
 $range = [$from . ' 00:00:00', $to . ' 23:59:59'];
 $sum = fn(string $type) => (int) val('SELECT COALESCE(SUM(amount),0) FROM transactions WHERE type = ? AND created_at BETWEEN ? AND ?', array_merge([$type], $range));
-$in = $sum('ENCAISSEMENT'); $com = $sum('COMMISSION'); $abo = $sum('ABONNEMENT'); $pay = $sum('REVERSEMENT'); $ref = $sum('REMBOURSEMENT');
+$in = $sum('ENCAISSEMENT'); $com = $sum('COMMISSION'); $fg = $sum('FRAIS_GESTION'); $abo = $sum('ABONNEMENT'); $pay = $sum('REVERSEMENT'); $ref = $sum('REMBOURSEMENT');
 $escrow = (int) val("SELECT COALESCE(SUM(total),0) FROM bookings WHERE status IN ('BLOQUE','EN_LITIGE')");
 $gmv = (int) val("SELECT COALESCE(SUM(total),0) FROM bookings WHERE status IN ('BLOQUE','VALIDE','EN_LITIGE')");
 $nbPaid = (int) val("SELECT COUNT(*) FROM bookings WHERE status IN ('BLOQUE','VALIDE','EN_LITIGE')");
@@ -79,7 +79,7 @@ $rows = all("SELECT t.*, b.ref, pr.name AS pname, pr.payout_number FROM transact
 if (!is_post() && payment_mode() === 'saspay') payout_sync_pending(10); // les versements en cours sont revérifiés à l'ouverture de la page
 $page = $ONLYQ ? 'Paiements à valider' : 'Finances & séquestre';
 $nav = $ONLYQ ? 'payq' : 'finances';
-$colors = ['ENCAISSEMENT' => 'blue', 'COMMISSION' => 'green', 'ABONNEMENT' => 'gold', 'REVERSEMENT' => 'purple', 'REMBOURSEMENT' => 'amber'];
+$colors = ['ENCAISSEMENT' => 'blue', 'COMMISSION' => 'green', 'FRAIS_GESTION' => 'green', 'ABONNEMENT' => 'gold', 'REVERSEMENT' => 'purple', 'REMBOURSEMENT' => 'amber'];
 view('admin/header', compact('page', 'nav'));
 ?>
 <?php if (!$ONLYQ): ?>
@@ -93,7 +93,7 @@ view('admin/header', compact('page', 'nav'));
 </form>
 <div class="kpis">
   <div class="kpi"><span class="kpi-ico"></span><small>Encaissé (période)</small><b><?= fcfa($in) ?></b><em>Paiements clients</em></div>
-  <div class="kpi hl"><span class="kpi-ico"></span><small>Revenus ChapTarif</small><b><?= fcfa($com + $abo) ?></b><em>Commissions <?= fcfa($com) ?> · Abonnements <?= fcfa($abo) ?></em></div>
+  <div class="kpi hl"><span class="kpi-ico"></span><small>Revenus ChapTarif</small><b><?= fcfa($com + $fg + $abo) ?></b><em>Commissions <?= fcfa($com) ?> · Frais de gestion <?= fcfa($fg) ?> · Abonnements <?= fcfa($abo) ?></em></div>
   <div class="kpi"><span class="kpi-ico"></span><small>Volume d'affaires</small><b><?= fcfa($gmv) ?></b><em><?= $nbPaid ?> réservations payées</em></div>
   <div class="kpi"><span class="kpi-ico"></span><small>Réservations payées</small><b><?= $nbPaid ?></b><em><?= $nbPaidToday ?> aujourd'hui</em></div>
   <div class="kpi"><span class="kpi-ico"></span><small>Reversé aux prestataires</small><b><?= fcfa($pay) ?></b><em>Remboursements : <?= fcfa($ref) ?></em></div>

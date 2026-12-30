@@ -3,8 +3,8 @@ $me = require_admin();
 $paid = "('BLOQUE','VALIDE','EN_LITIGE')";
 $SB = scope_sql('universe'); $SBb = scope_sql('b.universe'); $SP = scope_sql('universe'); $scoped = admin_scope() !== '';
 $gmv = (int) val("SELECT COALESCE(SUM(total),0) FROM bookings WHERE status IN $paid$SB");
-$revenue = $scoped ? (int) val("SELECT COALESCE(SUM(t.amount),0) FROM transactions t JOIN bookings b ON b.id = t.booking_id WHERE t.type IN ('COMMISSION','ABONNEMENT')$SBb")
-    : (int) val("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE type IN ('COMMISSION','ABONNEMENT')");
+$revenue = $scoped ? (int) val("SELECT COALESCE(SUM(t.amount),0) FROM transactions t JOIN bookings b ON b.id = t.booking_id WHERE t.type IN ('COMMISSION','FRAIS_GESTION','ABONNEMENT')$SBb")
+    : (int) val("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE type IN ('COMMISSION','FRAIS_GESTION','ABONNEMENT')");
 $escrow = (int) val("SELECT COALESCE(SUM(total),0) FROM bookings WHERE status IN ('BLOQUE','EN_LITIGE')$SB");
 $disputes = (int) val("SELECT COUNT(*) FROM bookings WHERE status = 'EN_LITIGE'$SB");
 $nbPaid = (int) val("SELECT COUNT(*) FROM bookings WHERE status IN $paid$SB");

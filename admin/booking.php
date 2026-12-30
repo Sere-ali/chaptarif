@@ -89,8 +89,10 @@ view('admin/header', compact('page', 'nav'));
       <div class="sum-row"><span>Frais de gestion</span><b><?= fcfa((int) $b['service_fee'] - $gm) ?></b></div>
       <div class="sum-row total"><span>Payé par le client</span><b><?= fcfa($b['total']) ?></b></div>
       <hr>
-      <div class="sum-row"><span>Commission ChapTarif</span><b><?= fcfa((int) $b['commission'] + (int) $b['service_fee']) ?></b></div>
+      <div class="sum-row"><span>Prestation</span><b><?= fcfa($b['amount']) ?></b></div>
+      <div class="sum-row"><span>Commission ChapTarif (<?= e(rtrim(rtrim(number_format($b['amount'] > 0 ? (int) $b['commission'] * 100 / (int) $b['amount'] : 0, 1, ',', ''), '0'), ',')) ?> %)</span><b><?= fcfa($b['commission']) ?></b></div>
       <div class="sum-row"><span>Part prestataire</span><b><?= fcfa($b['provider_amount']) ?></b></div>
+      <div class="sum-row"><span>Frais de gestion (séparés de la commission)</span><b><?= fcfa((int) $b['service_fee'] - $gm) ?></b></div>
       <div class="sum-row"><span>Paiement</span><b><?= e(payment_methods()[$b['payment_method']][0] ?? '—') ?></b></div>
       <div class="sum-row"><span>Réf. paiement</span><b class="mono small"><?= e($b['payment_ref'] ?: '—') ?></b></div>
       <?php if ($b['release_code'] && $b['status'] === 'BLOQUE'): ?><div class="sum-row"><span>Code client</span><b class="mono"><?= e($b['release_code']) ?></b></div><?php endif; ?>

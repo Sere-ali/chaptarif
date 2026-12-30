@@ -94,11 +94,19 @@ function booking_release(array $b, string $by = 'client', string $note = ''): bo
             [now(), now(), $note ? "\n[" . now() . "] $note" : '', $b['id']]);
         if ($st->rowCount() !== 1) return;
         $done = true;
-        $rev = (int) $b['commission'] + (int) $b['service_fee'] - (int) ($b['discount'] ?? 0);
+        // Comptabilité : la commission et les frais de gestion sont deux écritures distinctes (jamais additionnées).
+        $disc = (int) ($b['discount'] ?? 0);
+        $comm = max(0, (int) $b['commission'] - $disc);
+        $fees = max(0, (int) $b['service_fee'] - max(0, $disc - (int) $b['commission']));
         insert('transactions', [
-            'booking_id' => $b['id'], 'provider_id' => $b['provider_id'], 'type' => 'COMMISSION', 'amount' => $rev,
+            'booking_id' => $b['id'], 'provider_id' => $b['provider_id'], 'type' => 'COMMISSION', 'amount' => $comm,
             'method' => 'interne', 'status' => 'ACQUIS', 'reference' => $b['ref'],
-            'note' => 'Commission ChapTarif' . ((int) $b['service_fee'] ? ' + frais de gestion' : '') . ((int) ($b['discount'] ?? 0) ? ' − réduction ' . $b['discount_code'] : ''), 'created_at' => now(),
+            'note' => 'Commission ChapTarif' . ($disc ? ' − réduction ' . $b['discount_code'] : ''), 'created_at' => now(),
+        ]);
+        if ($fees > 0) insert('transactions', [
+            'booking_id' => $b['id'], 'provider_id' => $b['provider_id'], 'type' => 'FRAIS_GESTION', 'amount' => $fees,
+            'method' => 'interne', 'status' => 'ACQUIS', 'reference' => $b['ref'],
+            'note' => 'Frais de gestion (hors tarif)', 'created_at' => now(),
         ]);
         $prov = $b['provider_id'] ? one('SELECT * FROM providers WHERE id = ?', [$b['provider_id']]) : null;
         $payout = payout_send($prov, (int) $b['provider_amount'], $b['ref']);

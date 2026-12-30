@@ -12,7 +12,7 @@ const STATUTS = [
     'EN_ATTENTE_PAIEMENT' => 'En attente de paiement', 'EN_ATTENTE_VALIDATION' => 'À valider', 'BLOQUE' => 'Payé (séquestre)', 'VALIDE' => 'Validé',
     'EN_LITIGE' => 'En litige', 'ANNULE' => 'Annulé', 'REMBOURSE' => 'Remboursé',
 ];
-const TYPES = ['ENCAISSEMENT' => 'Encaissement', 'COMMISSION' => 'Commission', 'ABONNEMENT' => 'Abonnement', 'REVERSEMENT' => 'Reversement', 'REMBOURSEMENT' => 'Remboursement'];
+const TYPES = ['ENCAISSEMENT' => 'Encaissement', 'COMMISSION' => 'Commission', 'FRAIS_GESTION' => 'Frais de gestion', 'ABONNEMENT' => 'Abonnement', 'REVERSEMENT' => 'Reversement', 'REMBOURSEMENT' => 'Remboursement'];
 
 function group_of(string $u): string
 {
