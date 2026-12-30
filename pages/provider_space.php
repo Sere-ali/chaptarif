@@ -207,20 +207,37 @@ view('layout/header', compact('title', 'active', 'providerMode'));
       <p class="psn-fine">Notification WhatsApp (en option) : pas encore disponible. Les notifications de l’application restent le mode recommandé.</p>
 
     <?php elseif ($vue === 'reservation'):
-        $rb = one("SELECT b.*, pr.commune FROM bookings b JOIN providers pr ON pr.id = b.provider_id WHERE b.id = ? AND b.provider_id IN ($inIds) AND b.paid_at IS NOT NULL", [(int) ($_GET['id'] ?? 0)]); ?>
+        $rb = one("SELECT b.*, pr.commune, cu.name AS cname, cu.phone AS cphone FROM bookings b JOIN providers pr ON pr.id = b.provider_id LEFT JOIN users cu ON cu.id = b.user_id WHERE b.id = ? AND b.provider_id IN ($inIds) AND b.paid_at IS NOT NULL", [(int) ($_GET['id'] ?? 0)]); ?>
       <a class="psn-back" href="/espace-prestataire?vue=notifications">← Notifications</a>
       <h1 class="psn-h1">Détail de la réservation</h1>
       <?php if (!$rb): ?><p class="psn-empty">Réservation introuvable.</p><?php else: $d = json_decode((string) ($rb['details'] ?? ''), true) ?: []; $bx = $U[$rb['universe']] ?? ['emoji' => '']; ?>
         <div class="psn-conf"><span class="psn-chk">✓</span><span><b><?= $rb['status'] === 'EN_LITIGE' ? 'Réservation en vérification' : 'Réservation confirmée' ?></b><small>Nouvelle prestation</small></span></div>
         <div class="psn-bk" style="box-shadow:none;border:0;padding-left:0"><i class="psn-ic"><?= ($bx['emoji'] ?? '') !== '' ? $bx['emoji'] : $ico('cal') ?></i><div class="psn-bk-b" style="border:0"><b style="font-size:1.3rem"><?= e($rb['title']) ?></b></div></div>
+        <?php $pl = place_links($d, (string) $rb['commune']); $lab = booking_detail_labels(); $skip = ['garantie_dommage', 'garantie_dommage_montant', 'gps', 'time', 'address', 'zone', 'pickup']; ?>
         <div class="psn-info">
           <div><?= $ico('cal') ?><span>Date : <?= $rb['service_date'] ? e($fd($rb['service_date'])) : 'à confirmer' ?></span></div>
-          <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Heure : <?= e($d['time'] ?? 'à confirmer') ?></span></div>
-          <div><svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><?php $pl = place_links($d, (string) $rb['commune']); ?><span>Lieu : <?php if ($pl['maps']): ?><a href="<?= e($pl['maps']) ?>" target="_blank" rel="noopener" style="color:#0B5FCC;text-decoration:underline"><?= e($pl['text']) ?></a><?php else: ?><?= e($pl['text']) ?><?php endif; ?></span></div>
-          <?php if ($pl['maps']): ?><div class="psn-go"><a class="btn btn-soft btn-sm" href="<?= e($pl['maps']) ?>" target="_blank" rel="noopener">🧭 Itinéraire</a><?php if ($pl['yango']): ?> <a class="btn btn-soft btn-sm" href="<?= e($pl['yango']) ?>">🚕 Ouvrir dans Yango</a><?php endif; ?></div><?php endif; ?>
+          <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Heure : <?= e($d['time'] ?? ($d['arrival'] ?? 'à confirmer')) ?></span></div>
+          <div><svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Lieu : <?php if ($pl['maps']): ?><a href="<?= e($pl['maps']) ?>" target="_blank" rel="noopener" style="color:#0B5FCC;text-decoration:underline;font-weight:700"><?= e($pl['text'] ?: 'Voir sur la carte') ?></a><?php else: ?><?= e($pl['text']) ?><?php endif; ?></span></div>
+          <?php if ($pl['maps']): ?><div class="psn-go"><a class="btn btn-soft btn-sm" href="<?= e($pl['maps']) ?>" target="_blank" rel="noopener">🧭 Google Maps</a><?php if ($pl['yango']): ?> <a class="btn btn-soft btn-sm" href="<?= e($pl['yango']) ?>">🚕 Yango</a><?php endif; ?></div><?php endif; ?>
+          <?php foreach ($d as $k => $v): if ($v === '' || $v === null || in_array($k, $skip, true) || is_array($v)) continue; ?><div><span style="width:24px;flex:none"></span><span><?= e($lab[$k] ?? ucfirst((string) $k)) ?> : <b><?= e($v) ?></b></span></div><?php endforeach; ?>
+          <?php if (!empty($d['garantie_dommage'])): ?><div><span style="width:24px;flex:none"></span><span>Garantie Dommage souscrite</span></div><?php endif; ?>
+        </div>
+        <div class="psn-info" style="margin-top:12px">
+          <div><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Client : <b><?= e($rb['cname'] ?: 'Client') ?></b></span></div>
+          <?php if (!empty($rb['cphone'])): ?><div><span style="width:24px;flex:none">📞</span><span><a href="tel:<?= e(preg_replace('/[^\d+]/', '', (string) $rb['cphone'])) ?>" style="color:#0B5FCC;font-weight:700"><?= e($rb['cphone']) ?></a></span></div><?php endif; ?>
+          <div><span style="width:24px;flex:none">#</span><span>N° <b><?= e($rb['ref']) ?></b></span></div>
           <div><?= $ico('coins') ?><span>Pour vous : <b><?= fcfa($rb['provider_amount']) ?></b></span></div>
         </div>
-        <a class="btn btn-primary psn-big" href="/espace-prestataire?vue=reservations#b<?= (int) $rb['id'] ?>">Voir la prestation</a>
+        <?php if (in_array($rb['status'], ['BLOQUE'], true) && !in_array($rb['universe'], ['cars', 'covoiturage'], true)): ?>
+        <form method="post" action="/prestataire/valider" class="psn-code"><?= csrf_field() ?><input type="hidden" name="ref" value="<?= e($rb['ref']) ?>"><input type="hidden" name="back" value="space"><input type="hidden" name="code" class="psn-code-v">
+          <span class="psn-ok">✓ Confirmée</span>
+          <div class="psn-code-m"><label>Code (4 chiffres) <b style="color:#B42318">*</b></label><div class="psn-code-i"><?php for ($i = 0; $i < 4; $i++): ?><input type="text" inputmode="numeric" maxlength="1" pattern="\d" autocomplete="one-time-code" aria-label="Chiffre <?= $i + 1 ?>"><?php endfor; ?></div></div>
+          <button class="btn btn-primary psn-code-b">✓ Valider la prestation</button>
+          <p class="psn-code-n">* Code à demander au client à la fin de la prestation.</p>
+        </form>
+        <?php endif; ?>
+        <a class="btn btn-soft psn-big" href="/chat?pro=1&amp;client=<?= (int) $rb['id'] ?>">✉️ Écrire au client</a>
+        <a class="btn btn-ghost psn-big" style="margin-top:8px" href="/espace-prestataire?vue=reservations">Toutes mes réservations</a>
       <?php endif; ?>
 
     <?php elseif ($vue === 'reservations'):

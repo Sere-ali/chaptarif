@@ -1148,3 +1148,11 @@ function place_links(array $d, string $fallback = ''): array
     }
     return ['text' => $text, 'maps' => $text !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($text . ', Abidjan, Côte d\'Ivoire') : '', 'yango' => ''];
 }
+
+
+function booking_detail_labels(): array
+{
+    $labels = ['from' => 'Départ', 'to' => 'Arrivée', 'km' => 'Distance (km)', 'minutes' => 'Durée (min)', 'vehicle' => 'Véhicule', 'driver' => 'Chauffeur', 'offer' => 'Formule', 'formule' => 'Type de maquillage', 'prestation' => 'Prestation', 'personnes' => 'Nombre de personnes', 'qty' => 'Quantité', 'zone' => 'Quartier', 'time' => 'Heure', 'address' => 'Adresse', 'provider' => 'Prestataire', 'type' => 'Type', 'recipient' => 'Destinataire', 'recipient_phone' => 'Tél. destinataire', 'note' => 'Instructions', 'rider' => 'Coursier', 'company' => 'Compagnie', 'class' => 'Classe', 'station' => 'Gare', 'duration' => 'Durée', 'passengers' => 'Passagers', 'passenger_name' => 'Passager', 'seats' => 'Sièges', 'property' => 'Logement', 'checkin' => 'Arrivée', 'checkout' => 'Départ', 'nights' => 'Nuits', 'guests' => 'Voyageurs', 'commune' => 'Commune', 'movein' => 'Entrée dans les lieux', 'quartier' => 'Quartier'];
+    $labels += ['passenger_names'=>'Noms des passagers','gearbox'=>'Boîte de vitesse','pickup'=>'Prise en charge','gps'=>'Position GPS','start'=>'Début','end'=>'Retour','days'=>'Jours facturés','vehicle_type'=>'Type de véhicule','driver_option'=>'Chauffeur','from_place'=>'Lieu de départ','destination'=>'Destination','seats'=>'Places','motif'=>'Motif','arrival'=>'Arrivée du chauffeur','duration'=>'Durée','load'=>'Adresse de chargement','deliver'=>'Adresse de livraison','when'=>'Date et heure','handling'=>'Manutention','truck_type'=>'Type de camion'];
+    return $labels;
+}
