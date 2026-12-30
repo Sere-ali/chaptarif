@@ -82,23 +82,8 @@ $nav = $ONLYQ ? 'payq' : 'finances';
 $colors = ['ENCAISSEMENT' => 'blue', 'COMMISSION' => 'green', 'FRAIS_GESTION' => 'green', 'ABONNEMENT' => 'gold', 'REVERSEMENT' => 'purple', 'REMBOURSEMENT' => 'amber'];
 view('admin/header', compact('page', 'nav'));
 ?>
+<?php /* Filtres et chiffres de synthèse retirés : ils sont réservés à l'application ChapTarif Finance. */ ?>
 <?php if (!$ONLYQ): ?>
-<form class="filters" method="get">
-  <label class="fld"><span>Du</span><input type="date" name="from" value="<?= e($from) ?>"></label>
-  <label class="fld"><span>Au</span><input type="date" name="to" value="<?= e($to) ?>"></label>
-  <label class="fld"><span>Type</span><select name="type"><option value="">Tous</option><?php foreach (array_keys($colors) as $k): ?><option <?= $type === $k ? 'selected' : '' ?>><?= $k ?></option><?php endforeach; ?></select></label>
-  <button class="btn btn-primary">Appliquer</button>
-  <a class="btn btn-ghost" href="?<?= e(http_build_query(array_merge($_GET, ['export' => 1]))) ?>"> Grand livre CSV</a>
-  <a class="btn btn-soft" href="?status=A_VIRER">File des virements à faire</a>
-</form>
-<div class="kpis">
-  <div class="kpi"><span class="kpi-ico"></span><small>Encaissé (période)</small><b><?= fcfa($in) ?></b><em>Paiements clients</em></div>
-  <div class="kpi hl"><span class="kpi-ico"></span><small>Revenus ChapTarif</small><b><?= fcfa($com + $fg + $abo) ?></b><em>Commissions <?= fcfa($com) ?> · Frais de gestion <?= fcfa($fg) ?> · Abonnements <?= fcfa($abo) ?></em></div>
-  <div class="kpi"><span class="kpi-ico"></span><small>Volume d'affaires</small><b><?= fcfa($gmv) ?></b><em><?= $nbPaid ?> réservations payées</em></div>
-  <div class="kpi"><span class="kpi-ico"></span><small>Réservations payées</small><b><?= $nbPaid ?></b><em><?= $nbPaidToday ?> aujourd'hui</em></div>
-  <div class="kpi"><span class="kpi-ico"></span><small>Reversé aux prestataires</small><b><?= fcfa($pay) ?></b><em>Remboursements : <?= fcfa($ref) ?></em></div>
-  <div class="kpi"><span class="kpi-ico"></span><small>Solde séquestre actuel</small><b><?= fcfa($escrow) ?></b><em>Fonds clients bloqués</em></div>
-</div>
 <?php $rec = json_decode((string) setting('reconcile_result', ''), true); $recAt = (string) setting('reconcile_last', ''); ?>
 <div class="panel rec-panel">
   <div class="panel-h"><h2>Rapprochement</h2>
