@@ -1133,3 +1133,18 @@ function provider_vehicles(int $providerId): array
 {
     try { return all('SELECT * FROM provider_vehicles WHERE provider_id = ? ORDER BY id', [$providerId]); } catch (Throwable $e) { return []; }
 }
+
+
+/** Adresse d'une prestation + liens cliquables : GPS partagé par le client si présent, sinon recherche sur l'adresse. */
+function place_links(array $d, string $fallback = ''): array
+{
+    $text = trim((string) ($d['address'] ?? '') ?: ((string) ($d['pickup'] ?? '') ?: ((string) ($d['zone'] ?? '') ?: $fallback)));
+    $lat = $lng = null;
+    if (preg_match('/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/', (string) ($d['gps'] ?? ''), $m)) { $lat = $m[1]; $lng = $m[2]; }
+    if ($lat !== null) {
+        return ['text' => $text !== '' ? $text : 'Position partagée par le client',
+            'maps' => 'https://www.google.com/maps/dir/?api=1&destination=' . $lat . ',' . $lng,
+            'yango' => 'yandextaxi://route?end-lat=' . $lat . '&end-lon=' . $lng];
+    }
+    return ['text' => $text, 'maps' => $text !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($text . ', Abidjan, Côte d\'Ivoire') : '', 'yango' => ''];
+}

@@ -2218,3 +2218,4 @@ body.ilm-open { overflow: hidden; }
 /* Cases à cocher avec liens : tout le texte reste dans un seul bloc, dans le cadre */
 .check .check-txt { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .check > input[type=checkbox] { flex: none; }
+.psn-go{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.psn-go a{font-weight:700;color:#0B5FCC}.psn-go a.btn{color:inherit}

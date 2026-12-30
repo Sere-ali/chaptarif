@@ -215,7 +215,8 @@ view('layout/header', compact('title', 'active', 'providerMode'));
         <div class="psn-info">
           <div><?= $ico('cal') ?><span>Date : <?= $rb['service_date'] ? e($fd($rb['service_date'])) : 'à confirmer' ?></span></div>
           <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Heure : <?= e($d['time'] ?? 'à confirmer') ?></span></div>
-          <div><svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Lieu : <?= e(trim((string) ($d['address'] ?? '') ?: ((string) ($d['zone'] ?? '') ?: (string) $rb['commune']))) ?></span></div>
+          <div><svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><?php $pl = place_links($d, (string) $rb['commune']); ?><span>Lieu : <?php if ($pl['maps']): ?><a href="<?= e($pl['maps']) ?>" target="_blank" rel="noopener" style="color:#0B5FCC;text-decoration:underline"><?= e($pl['text']) ?></a><?php else: ?><?= e($pl['text']) ?><?php endif; ?></span></div>
+          <?php if ($pl['maps']): ?><div class="psn-go"><a class="btn btn-soft btn-sm" href="<?= e($pl['maps']) ?>" target="_blank" rel="noopener">🧭 Itinéraire</a><?php if ($pl['yango']): ?> <a class="btn btn-soft btn-sm" href="<?= e($pl['yango']) ?>">🚕 Ouvrir dans Yango</a><?php endif; ?></div><?php endif; ?>
           <div><?= $ico('coins') ?><span>Pour vous : <b><?= fcfa($rb['provider_amount']) ?></b></span></div>
         </div>
         <a class="btn btn-primary psn-big" href="/espace-prestataire?vue=reservations#b<?= (int) $rb['id'] ?>">Voir la prestation</a>
@@ -240,13 +241,14 @@ view('layout/header', compact('title', 'active', 'providerMode'));
       </div>
       <?php if (!$groups[$t]): ?><p class="psn-empty">Aucune réservation dans cette catégorie pour le moment.</p><?php endif; ?>
       <?php foreach ($groups[$t] as $b): $d = json_decode((string) ($b['details'] ?? ''), true) ?: []; $bx = $U[$b['universe']] ?? ['emoji' => '']; $lit = $b['status'] === 'EN_LITIGE';
-            $where = trim((string) ($d['address'] ?? '') ?: ((string) ($d['zone'] ?? '') ?: (string) $b['commune'])); ?>
+            $pl = place_links($d, (string) $b['commune']); $where = $pl['text']; ?>
         <div class="psn-bk" id="b<?= (int) $b['id'] ?>">
           <i class="psn-ic"><?= ($bx['emoji'] ?? '') !== '' ? $bx['emoji'] : $ico('cal') ?></i>
           <div class="psn-bk-b">
             <b><?= e($b['title']) ?></b>
             <small><?= $ico('cal') ?><?= $b['service_date'] ? e($fd($b['service_date'])) . (!empty($d['time']) ? ' · ' . e($d['time']) : '') : 'Date à confirmer' ?></small>
-            <small><svg viewBox="0 0 24 24"><path d="M12 21s7-6.100 7-11a7 7 0 1 0-14 0c0 4.900 7 11 7 11z"/><circle cx="12" cy="10" r="2.500"/></svg><?= e($where) ?></small>
+            <small><svg viewBox="0 0 24 24"><path d="M12 21s7-6.100 7-11a7 7 0 1 0-14 0c0 4.900 7 11 7 11z"/><circle cx="12" cy="10" r="2.500"/></svg><?php if ($pl['maps']): ?><a href="<?= e($pl['maps']) ?>" target="_blank" rel="noopener" style="color:#0B5FCC;text-decoration:underline;font-weight:600"><?= e($where) ?></a><?php else: ?><?= e($where) ?><?php endif; ?></small>
+            <?php if ($pl['maps']): ?><small class="psn-go"><a href="<?= e($pl['maps']) ?>" target="_blank" rel="noopener">🧭 Itinéraire</a><?php if ($pl['yango']): ?> · <a href="<?= e($pl['yango']) ?>">🚕 Yango</a><?php endif; ?></small><?php endif; ?>
             <small class="psn-cl">👤 <?= e($b['cname'] ?: 'Client') ?> · Pour vous : <b><?= fcfa($b['provider_amount']) ?></b> · N° <?= e($b['ref']) ?></small>
             <span class="psn-bk-f">
               <?php if ($t === 'finies'): ?><?= booking_badge($b) ?>
