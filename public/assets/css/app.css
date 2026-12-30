@@ -2215,3 +2215,6 @@ body.ilm-open { overflow: hidden; }
 .psn-push { margin: 0 0 14px; padding: 16px; background: #fff; border: 1px solid #D2EEDB; border-radius: 20px; box-shadow: 0 4px 14px rgba(16,60,40,.06); }
 .psn-push b { font-size: 1.1rem; } .psn-push p { margin: 6px 0 12px; color: #3B4B57; } .psn-push small { color: #137A3C; font-weight: 700; }
 .psn-pmsg { margin: 8px 0 0 !important; font-size: .9rem; } .psn-pmsg.ok { color: #137A3C; } .psn-pmsg.ko { color: #B42318; }
+/* Cases à cocher avec liens : tout le texte reste dans un seul bloc, dans le cadre */
+.check .check-txt { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.check > input[type=checkbox] { flex: none; }
