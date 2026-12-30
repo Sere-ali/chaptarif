@@ -72,7 +72,7 @@ function booking_mark_paid(array $b, string $paymentRef): array
         $where = !empty($d['zone']) ? (string) $d['zone'] : (string) ($pvc['commune'] ?? '');
         $puid = provider_user_id((int) $b['provider_id']);
         try {
-            notify_user($puid, 'reservation', 'Nouvelle réservation ✅', trim(mb_substr((string) $b['title'], 0, 60) . ($when ? "\n$when" : '') . ($where ? ' · ' . $where : '')),
+            notify_user($puid, 'reservation', 'Nouvelle réservation 🎉', trim(mb_substr((string) $b['title'], 0, 60) . ($when ? "\n$when" : '') . ($where ? ' · ' . $where : '')),
                 '/espace-prestataire?vue=reservation&id=' . (int) $b['id'], (int) $b['id']);
         } catch (Throwable $e) { error_log('push: ' . $e->getMessage()); }
         // Secours (désactivé par défaut) : SMS seulement si le prestataire n'a aucun téléphone enregistré pour les notifications.
