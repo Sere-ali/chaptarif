@@ -2225,7 +2225,7 @@ body.ilm-open { overflow: hidden; }
 .psn-code-m{flex:1 1 140px;display:flex;flex-direction:column;gap:4px;border-left:1.5px solid #C9E8D4;padding-left:10px}
 .psn-code-m label{font-weight:700;font-size:.85rem}
 .psn-code-i{display:flex;gap:6px}
-.psn-code-i input{width:36px;height:42px;border:1.5px solid #9AA7A0;border-radius:10px;text-align:center;font-size:1.2rem;font-weight:800;background:#fff;padding:0}
+.psn-code-i input{width:40px;height:48px;border:1.5px solid #9AA7A0;border-radius:10px;text-align:center;font-size:24px!important;line-height:1!important;font-weight:800;color:#0F2A1C!important;-webkit-text-fill-color:#0F2A1C!important;caret-color:#1E7A3C;background:#fff;padding:0!important;min-height:0;box-sizing:border-box;font-family:inherit}
 .psn-code-i input:focus{outline:2px solid #1E7A3C;border-color:#1E7A3C}
 .psn-code-b{flex:1 1 100%;justify-content:center;min-height:46px;border-radius:14px}
 .psn-code-n{flex:1 1 100%;margin:0;font-size:.78rem;font-style:italic;color:#44504A;text-align:center}
