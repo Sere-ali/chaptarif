@@ -33,6 +33,14 @@ $per = period();
       <a class="out" href="/deconnexion">Quitter</a>
     </div>
   </header>
+<?php if (can('payouts')): $pqF = sall("SELECT id, status FROM transactions WHERE type = 'REVERSEMENT' AND status IN ('A_VALIDER_GESTION','A_VALIDER_FINANCE','A_VIRER') ORDER BY id"); if ($pqF):
+    $maxId = (int) end($pqF)['id']; $seen = (int) (fval("SELECT v FROM fin_settings WHERE k = 'notified_pq'") ?: 0);
+    if ($maxId > $seen) { // nouveau paiement transmis par Gestion : alerte e-mail aux Super Admin (une seule fois)
+        fq(fin()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? "INSERT INTO fin_settings (k, v) VALUES ('notified_pq', ?) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v" : "INSERT OR REPLACE INTO fin_settings (k, v) VALUES ('notified_pq', ?)", [(string) $maxId]);
+        notify_admins('Nouveau paiement à valider', count($pqF) . ' paiement(s) sont dans le circuit de versement (ChapTarif Finance › Paiements à valider).');
+    } ?>
+<a href="/paiements-a-valider" style="display:block;background:#FDECEC;border:1.5px solid #E5484D;color:#B42318;font-weight:700;padding:12px 16px;margin:12px 16px 0;border-radius:14px;text-decoration:none">🔔 <?= count($pqF) ?> paiement(s) à valider<?php $nF = count(array_filter($pqF, fn($x) => $x['status'] === 'A_VALIDER_FINANCE')); ?> (<?= $nF ?> en attente de la Finance) — Ouvrir la liste →</a>
+<?php endif; endif; ?>
   <main class="body"><?= $content ?></main>
 </div></div>
 <script>

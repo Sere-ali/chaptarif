@@ -782,3 +782,6 @@ body.adm-shell > .main { grid-column: 2; grid-row: 2; padding: 20px 26px 40px; m
 @media (max-width: 800px) { .sh-tree { display: flex; gap: 6px; align-items: center; } .sh-tree > hr, .sh-gh { display: none; } .sh-grp, .sh-sub2 { display: contents; } .sh-tree > a, .sh-sub2 a { white-space: nowrap; padding: 9px 12px; font-size: .95rem; } .sh-tree > a svg { width: 20px; height: 20px; } .sh-sub2 a { padding-left: 12px; } .sh-sub2 a i { display: none; } }
 
 .sh-grp.shut .sh-sub2 { display: none; }
+
+.warn-red { background: #FDECEC; border: 1.5px solid #E5484D; color: #B42318; font-weight: 700; }
+.warn-red a { color: #B42318; text-decoration: underline; }
