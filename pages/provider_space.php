@@ -250,10 +250,19 @@ view('layout/header', compact('title', 'active', 'providerMode'));
             <small><svg viewBox="0 0 24 24"><path d="M12 21s7-6.100 7-11a7 7 0 1 0-14 0c0 4.900 7 11 7 11z"/><circle cx="12" cy="10" r="2.500"/></svg><?php if ($pl['maps']): ?><a href="<?= e($pl['maps']) ?>" target="_blank" rel="noopener" style="color:#0B5FCC;text-decoration:underline;font-weight:600"><?= e($where) ?></a><?php else: ?><?= e($where) ?><?php endif; ?></small>
             <?php if ($pl['maps']): ?><small class="psn-go"><a href="<?= e($pl['maps']) ?>" target="_blank" rel="noopener">🧭 Itinéraire</a><?php if ($pl['yango']): ?> · <a href="<?= e($pl['yango']) ?>">🚕 Yango</a><?php endif; ?></small><?php endif; ?>
             <small class="psn-cl">👤 <?= e($b['cname'] ?: 'Client') ?> · Pour vous : <b><?= fcfa($b['provider_amount']) ?></b> · N° <?= e($b['ref']) ?></small>
+            <?php if ($b['status'] === 'BLOQUE' && !in_array($b['universe'], ['cars', 'covoiturage'], true)): ?>
+            <form method="post" action="/prestataire/valider" class="psn-code"><?= csrf_field() ?><input type="hidden" name="ref" value="<?= e($b['ref']) ?>"><input type="hidden" name="back" value="space"><input type="hidden" name="code" class="psn-code-v">
+              <span class="psn-ok">✓ Confirmée</span>
+              <div class="psn-code-m"><label>Code (4 chiffres) <b style="color:#B42318">*</b></label>
+                <div class="psn-code-i"><?php for ($i = 0; $i < 4; $i++): ?><input type="text" inputmode="numeric" maxlength="1" pattern="\d" autocomplete="one-time-code" aria-label="Chiffre <?= $i + 1 ?>"><?php endfor; ?></div></div>
+              <button class="btn btn-primary psn-code-b">✓ Valider la prestation</button>
+              <p class="psn-code-n">* Code à demander au client à la fin de la prestation.</p>
+            </form>
+            <?php endif; ?>
             <span class="psn-bk-f">
               <?php if ($t === 'finies'): ?><?= booking_badge($b) ?>
               <?php elseif ($lit): ?><span class="psn-ok psn-wait">⚠ En vérification</span>
-              <?php else: ?><span class="psn-ok">✓ Confirmée</span><?php endif; ?>
+              <?php elseif ($b['status'] !== 'BLOQUE' || in_array($b['universe'], ['cars', 'covoiturage'], true)): ?><span class="psn-ok">✓ Confirmée</span><?php endif; ?>
               <a class="psn-msg" href="/chat?pro=1&amp;client=<?= (int) $b['id'] ?>">✉️ Écrire au client</a>
             </span>
           </div>
@@ -376,4 +385,16 @@ view('layout/header', compact('title', 'active', 'providerMode'));
   <a href="/chat?pro=1"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Chat<?php if ($proUnread): ?><i><?= (int) $proUnread ?></i><?php endif; ?></a>
   <a href="/espace-prestataire?vue=profil" class="<?= $tabOn === 'p' ? 'on' : '' ?>"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</a>
 </nav>
+<script>
+document.querySelectorAll('.psn-code').forEach(function (f) {
+  var ins = f.querySelectorAll('.psn-code-i input'), v = f.querySelector('.psn-code-v');
+  var sync = function () { v.value = Array.prototype.map.call(ins, function (i) { return i.value; }).join(''); };
+  ins.forEach(function (i, k) {
+    i.addEventListener('input', function () { i.value = i.value.replace(/\D/g, '').slice(-1); sync(); if (i.value && ins[k + 1]) ins[k + 1].focus(); });
+    i.addEventListener('keydown', function (e) { if (e.key === 'Backspace' && !i.value && ins[k - 1]) ins[k - 1].focus(); });
+    i.addEventListener('paste', function (e) { var t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 4); if (!t) return; e.preventDefault(); ins.forEach(function (x, j) { x.value = t[j] || ''; }); sync(); });
+  });
+  f.addEventListener('submit', function (e) { sync(); if (v.value.length !== 4) { e.preventDefault(); ins[0].focus(); } });
+});
+</script>
 <?php view('layout/footer', compact('active', 'providerMode'));

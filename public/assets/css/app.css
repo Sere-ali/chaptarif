@@ -2219,3 +2219,13 @@ body.ilm-open { overflow: hidden; }
 .check .check-txt { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 .check > input[type=checkbox] { flex: none; }
 .psn-go{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.psn-go a{font-weight:700;color:#0B5FCC}.psn-go a.btn{color:inherit}
+
+.psn-code{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#E6F6EC;border-radius:18px;padding:12px;margin:12px 0 4px}
+.psn-code .psn-ok{flex:none}
+.psn-code-m{flex:1 1 140px;display:flex;flex-direction:column;gap:4px;border-left:1.5px solid #C9E8D4;padding-left:10px}
+.psn-code-m label{font-weight:700;font-size:.85rem}
+.psn-code-i{display:flex;gap:6px}
+.psn-code-i input{width:36px;height:42px;border:1.5px solid #9AA7A0;border-radius:10px;text-align:center;font-size:1.2rem;font-weight:800;background:#fff;padding:0}
+.psn-code-i input:focus{outline:2px solid #1E7A3C;border-color:#1E7A3C}
+.psn-code-b{flex:1 1 100%;justify-content:center;min-height:46px;border-radius:14px}
+.psn-code-n{flex:1 1 100%;margin:0;font-size:.78rem;font-style:italic;color:#44504A;text-align:center}
