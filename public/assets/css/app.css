@@ -2229,3 +2229,5 @@ body.ilm-open { overflow: hidden; }
 .psn-code-i input:focus{outline:2px solid #1E7A3C;border-color:#1E7A3C}
 .psn-code-b{flex:1 1 100%;justify-content:center;min-height:46px;border-radius:14px}
 .psn-code-n{flex:1 1 100%;margin:0;font-size:.78rem;font-style:italic;color:#44504A;text-align:center}
+
+.psn-perso{display:flex;align-items:center;justify-content:center;gap:10px;width:max-content;max-width:100%;margin:18px auto;padding:13px 26px;border:2px solid #1E7A3C;border-radius:999px;color:#1E7A3C;font-weight:800;text-decoration:none;background:#fff}

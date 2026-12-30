@@ -184,6 +184,7 @@ view('layout/header', compact('title', 'active', 'providerMode'));
       <p class="psn-sub">Gérez vos réservations, vos prestations et vos revenus sur ChapTarif.</p>
       <a class="psn-card psn-g" href="/espace-prestataire?vue=reservations"><i class="psn-ic"><?= $ico('cal') ?></i><span><b>Mes réservations</b><small>Consulter et gérer mes réservations</small></span><?= $chev ?></a>
       <a class="psn-card" href="/espace-prestataire?vue=revenus"><i class="psn-ic psn-y"><?= $ico('coins') ?></i><span><b>Mes revenus</b><small>Suivre mes gains et versements</small></span><?= $chev ?></a>
+      <a class="psn-perso" href="/compte"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Espace personnel <span aria-hidden="true">→</span></a>
       <?php if (push_enabled() && !push_devices((int) $me['id'])): ?><a class="psn-note" href="/espace-prestataire?vue=notifications">🔔 Activez les notifications pour recevoir vos réservations sans SMS →</a><?php endif; ?>
       <?php if ($p['kyc_status'] !== 'verified'): ?>
         <a class="psn-note" href="/espace-prestataire?vue=documents"><?= $p['kyc_status'] === 'rejected' ? '⚠ Votre dossier est à corriger : voir mes documents →' : '⏳ Votre dossier est en cours de vérification (24 à 48 h) →' ?></a>
