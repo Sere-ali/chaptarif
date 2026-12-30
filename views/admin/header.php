@@ -32,6 +32,7 @@ $items = [
     ['bookings', '/admin/reservations', '', 'Réservations', 0],
     ['abandoned', '/admin/reservations-non-abouties', '', 'Non abouties', 0],
     ['disputes', '/admin/litiges', '', 'Litiges', $disputes],
+    ['reviews', '/admin/avis', '', 'Avis clients', (int) val("SELECT COUNT(*) FROM reviews WHERE status = 'pending'")],
     ['finances', '/admin/finances', '', 'Finances & séquestre', 0],
     ['control', '/admin/controle', '', 'Contrôle billets', 0],
     ['Catalogue', null],
@@ -50,7 +51,7 @@ $items = [
 ];
 // Administrateur spécialisé : seules les pages de son service
 if (($__sc = admin_scope($me)) !== '') {
-    $__hide = ['finances'];
+    $__hide = ['finances', 'reviews'];
     if ($__sc !== 'transport') array_push($__hide, 'control', 'trips', 'covoiturage');
     if ($__sc !== 'immobilier') $__hide[] = 'properties';
     if ($__sc === 'immobilier') $__hide[] = 'offers';
@@ -181,7 +182,8 @@ $__subIco = ['nouveaux' => '<path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/>
         ['/admin/litiges?v=attente', 'En attente', 0, $__on('disputes') && $__curV === 'attente'],
         ['/admin/litiges?v=acceptes', 'Acceptés', 0, $__on('disputes') && $__curV === 'acceptes'],
         ['/admin/litiges?v=refuses', 'Refusés', 0, $__on('disputes') && $__curV === 'refuses'],
-        ['/admin/litiges?v=clotures', 'Historique des litiges', 0, $__on('disputes') && $__curV === 'clotures']]],
+        ['/admin/litiges?v=clotures', 'Historique des litiges', 0, $__on('disputes') && $__curV === 'clotures'],
+        $__ok('reviews') ? [$__hr['reviews'] ?? '', 'Avis clients', (int) val("SELECT COUNT(*) FROM reviews WHERE status = 'pending'"), $__on('reviews')] : null]],
     ['Finances', 'card', [
         $__ok('finances') ? [$__hr['finances'] ?? '', 'Finances & séquestre', 0, $__on('finances')] : null,
         $__ok('control') ? [$__hr['control'] ?? '', 'Contrôle des billets', 0, $__on('control')] : null]],

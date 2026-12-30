@@ -22,6 +22,11 @@ view('layout/header', compact('title', 'desc', 'active'));
       <a class="btn btn-primary" href="<?= e($book) ?>"><?= $p['universe'] === 'immobilier' ? 'Demande de visite' : 'Réserver' ?></a>
     </div>
     <?php if ($p['bio']): ?><p class="mt"><?= nl2br(e($p['bio'])) ?></p><?php endif; ?>
+    <?php $st = review_provider_stats((int) $p['id']); if ($st['count']): $rl = review_provider_list((int) $p['id'], 10); ?>
+      <h2 class="h3 mt">Avis clients (<?= (int) $st['count'] ?>)</h2>
+      <div class="rv-sum"><div class="rv-big"><b><?= e(number_format($st['avg'], 1, ',', '')) ?></b><small>/ 5</small></div><div><?= review_stars_html((int) round($st['avg'])) ?><small class="muted" style="display:block"><?= (int) $st['count'] ?> avis vérifié<?= $st['count'] > 1 ? 's' : '' ?> · de clients ayant réellement réservé sur ChapTarif</small></div></div>
+      <?php foreach ($rl as $r): ?><div class="rv-item"><span class="rv-av"><?= e(mb_strtoupper(mb_substr((string) ($r['cname'] ?: 'C'), 0, 1))) ?></span><div><b><?= e(review_short_name($r['cname'])) ?></b> <?= review_stars_html((int) $r['rating']) ?><small class="muted" style="display:block"><?= fmt_date($r['created_at']) ?></small><?php if ($r['comment']): ?><p><?= e($r['comment']) ?></p><?php endif; ?></div></div><?php endforeach; ?>
+    <?php endif; ?>
     <?php if ($ads): ?><h2 class="h3 mt">Ses annonces</h2><?php endif; ?>
     <div class="ps-grid">
       <?php foreach ($ads as $a): ?>

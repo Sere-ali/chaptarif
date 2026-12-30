@@ -3,7 +3,7 @@
  * Accès base de données : PostgreSQL (Render, via DATABASE_URL) ou SQLite (local).
  */
 
-const SCHEMA_VERSION = 51; // 41 déjà appliquée en production : ne pas réutiliser
+const SCHEMA_VERSION = 52; // 41 déjà appliquée en production : ne pas réutiliser
 const PROPERTY_TYPES = ['Studio', '1 chambre salon', '2 chambres salon', '3 chambres salon', '4 chambres salon', 'Villa', 'Duplex'];
 
 function db(): PDO
@@ -262,6 +262,11 @@ function db_migrate(): void
         "CREATE TABLE IF NOT EXISTS login_devices (
             id $PK, user_id INTEGER NOT NULL, fp TEXT NOT NULL, label TEXT, ip TEXT, created_at TEXT, last_seen TEXT)",
         "CREATE INDEX IF NOT EXISTS idx_devices_user ON login_devices(user_id, fp)",
+        "CREATE TABLE IF NOT EXISTS reviews (
+            id $PK, booking_id INTEGER NOT NULL, direction TEXT NOT NULL, author_id INTEGER, provider_id INTEGER, client_id INTEGER,
+            rating INTEGER NOT NULL, comment TEXT, tags TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT, moderated_at TEXT)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_bk ON reviews(booking_id, direction)",
+        "CREATE INDEX IF NOT EXISTS idx_reviews_prov ON reviews(provider_id, direction, status)",
     ];
     foreach ($stmts as $s) db()->exec($s);
 

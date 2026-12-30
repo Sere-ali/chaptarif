@@ -96,6 +96,7 @@ require APP . '/security.php';
 require APP . '/team.php';
 require APP . '/translate.php';
 require APP . '/conversations.php';
+require APP . '/reviews.php';
 require APP . '/webauthn.php';
 
 db_migrate();

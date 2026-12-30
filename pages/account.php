@@ -34,6 +34,10 @@ if (is_post()) {
         $init = payment_init($b, $u);
         if ($init['ok']) redirect($init['url']);
         flash('error', $init['error']);
+    } elseif ($act === 'review') {
+        $err = review_submit($b, 'client', (int) $u['id'], (int) ($_POST['rating'] ?? 0), (string) ($_POST['comment'] ?? ''), (array) ($_POST['tags'] ?? []));
+        if ($err) flash('error', $err);
+        else flash('success', 'Merci ! Votre avis a été envoyé. Il sera visible sur le profil du prestataire après validation par ChapTarif.');
     } elseif ($act === 'cancel' && booking_cancel($b)) {
         flash('info', 'Réservation annulée.');
     }
@@ -112,8 +116,16 @@ view('layout/header', compact('title', 'active'));
         <?php elseif ($b['status'] === 'EN_LITIGE'): ?>
           <?php if (str_starts_with((string) $b['dispute_reason'], '[Annulation')): ?><div class="alert alert-warn small">Demande d'annulation envoyée : notre équipe la traite sous 24 h. Le paiement reste gelé jusqu'à sa décision (remboursement en cas d'acceptation).</div>
           <?php else: ?><div class="alert alert-error small">Réclamation en cours d'examen : « <?= e($b['dispute_reason']) ?> ». Le paiement reste gelé jusqu'à la décision de notre équipe.</div><?php endif; ?>
-        <?php elseif ($b['status'] === 'VALIDE' && in_array($b['universe'], ['cars', 'covoiturage'], true)): ?>
-          <a class="btn btn-soft btn-sm" href="/billet?ref=<?= urlencode($b['ref']) ?>">Voir le billet</a>
+        <?php elseif ($b['status'] === 'VALIDE'): $rv = $b['provider_id'] ? review_get((int) $b['id'], 'client') : null; ?>
+          <div class="rv-done"><span class="rv-chk">✓</span><span><b>Prestation terminée</b><small>Votre service a été validé.</small></span></div>
+          <?php if (in_array($b['universe'], ['cars', 'covoiturage'], true)): ?><a class="btn btn-soft btn-sm" href="/billet?ref=<?= urlencode($b['ref']) ?>">Voir le billet</a><?php endif; ?>
+          <?php if ($b['provider_id'] && $rv): ?>
+            <div class="rv-mine"><b>Votre avis</b> <?= review_stars_html((int) $rv['rating']) ?><?php if ($rv['comment']): ?><p>« <?= e($rv['comment']) ?> »</p><?php endif; ?><small class="muted"><?= $rv['status'] === 'published' ? '✓ Publié sur le profil du prestataire' : ($rv['status'] === 'rejected' ? 'Non publié' : '⏳ En attente de validation par ChapTarif') ?></small></div>
+          <?php elseif ($b['provider_id']): ?>
+            <div class="rv-box"><p class="rv-q">⭐ Êtes-vous satisfait de la prestation ?</p>
+              <button type="button" class="btn btn-primary" data-toggle="#rv<?= (int) $b['id'] ?>">Donner mon avis</button>
+              <div id="rv<?= (int) $b['id'] ?>" <?= $hl === $b['ref'] ? '' : 'hidden' ?>><?= review_form('client', '/compte', ['id' => (int) $b['id'], 'action' => 'review']) ?></div></div>
+          <?php endif; ?>
         <?php endif; ?>
       </article>
     <?php endforeach; ?>

@@ -77,6 +77,7 @@ $routes = [
     '/admin/reservations'   => 'admin/bookings.php',
     '/admin/reservation'    => 'admin/booking.php',
     '/admin/litiges'        => 'admin/litiges.php',
+    '/admin/avis'           => 'admin/avis.php',
     '/admin/candidatures'   => 'admin/candidatures.php',
     '/admin/prestataires'   => 'admin/providers.php',
     '/admin/prestataire'    => 'admin/provider_edit.php',
