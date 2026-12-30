@@ -1,4 +1,3 @@
 <?php
-// Onglet « Paiements à valider » : file des versements (Gestion → Finance → virement SasPay).
-$ONLYQ = true;
-require __DIR__ . '/finances.php';
+// L'onglet « Paiements à valider » n'existe plus dans le back-office : la validation se fait sur « Finances & séquestre ».
+redirect('/admin/finances#versements');

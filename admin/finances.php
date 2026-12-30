@@ -57,7 +57,7 @@ $nbPaidToday = (int) val("SELECT COUNT(*) FROM bookings WHERE status IN ('BLOQUE
 
 $queue = all("SELECT t.*, b.ref, b.title, b.universe, b.total, b.commission, b.service_fee, b.provider_amount, b.validated_at, pr.name AS pname, pr.payout_method, pr.payout_number
     FROM transactions t JOIN bookings b ON b.id = t.booking_id LEFT JOIN providers pr ON pr.id = t.provider_id
-    WHERE t.type = 'REVERSEMENT' AND t.status IN ('A_VALIDER_GESTION','A_VALIDER_FINANCE','A_VIRER') ORDER BY t.id");
+    WHERE t.type = 'REVERSEMENT' AND t.status = 'A_VALIDER_GESTION' ORDER BY t.id");
 $type = (string) ($_GET['type'] ?? '');
 $status = (string) ($_GET['status'] ?? '');
 $w = 't.created_at BETWEEN ? AND ?'; $p = $range;
@@ -98,7 +98,7 @@ view('admin/header', compact('page', 'nav'));
 <?php endif; ?>
 <?php $late = 0; foreach ($queue as $q0) if (strtotime((string) ($q0['validated_at'] ?: $q0['created_at'])) < time() - 86400) $late++; ?>
 <div class="panel" id="versements">
-  <div class="panel-h"><h2>Paiements validés à traiter <span class="badge badge-amber"><?= count($queue) ?></span></h2><span class="muted small">Délai de versement : 24 h maximum<?= $late ? ' · ⚠ ' . $late . ' en retard' : '' ?></span></div>
+  <div class="panel-h"><h2>Paiements à valider <span class="badge badge-amber"><?= count($queue) ?></span></h2><span class="muted small">Délai de versement : 24 h maximum<?= $late ? ' · ⚠ ' . $late . ' en retard' : '' ?></span></div>
   <div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>Mission</th><th>Service</th><th>Prestataire</th><th class="num">Montant TTC</th><th class="num">Commission</th><th class="num">Frais de gestion</th><th class="num">Net à verser</th><th>Étape</th><th></th></tr></thead>
     <tbody>
@@ -123,7 +123,7 @@ view('admin/header', compact('page', 'nav'));
         </td>
       </tr>
     <?php endforeach; ?>
-    <?php if (!$queue): ?><tr><td colspan="9" class="muted" style="text-align:center;padding:18px">Aucun paiement à traiter pour le moment. Les prestations validées par les clients apparaîtront ici.</td></tr><?php endif; ?>
+    <?php if (!$queue): ?><tr><td colspan="9" class="muted" style="text-align:center;padding:18px">Aucun paiement à valider pour le moment. Une fois validé ici, le paiement part dans ChapTarif Finance pour la validation définitive.</td></tr><?php endif; ?>
     </tbody></table></div>
 </div>
 <?php if (!$ONLYQ): ?>

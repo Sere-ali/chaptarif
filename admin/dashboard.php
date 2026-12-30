@@ -61,7 +61,7 @@ view('admin/header', compact('page', 'nav'));
   <a class="kpi kpi-link" href="/admin/prestataires"><span class="kpi-ico"></span><small>Prestataires</small><b><?= $provTot ?></b><em><?= $provOk ?> validé<?= $provOk > 1 ? 's' : '' ?> · <?= $provWait ?> en attente</em></a>
   <div class="kpi"><span class="kpi-ico"></span><small>Litiges ouverts</small><b><?= $disputes ?></b><em><a href="/admin/litiges">Traiter les litiges →</a></em></div>
 </div>
-<?php $toVal = (int) val("SELECT COUNT(*) FROM transactions WHERE type = 'REVERSEMENT' AND status IN ('A_VALIDER_GESTION','A_VALIDER_FINANCE','A_VIRER')"); if ($toVal): ?><div class="warn-box warn-red">🔔 <?= $toVal ?> paiement(s) validé(s) à traiter (versement sous 24 h maximum). <a href="/admin/finances#versements">Ouvrir la file</a></div><?php endif; ?>
+<?php $toVal = (int) val("SELECT COUNT(*) FROM transactions WHERE type = 'REVERSEMENT' AND status = 'A_VALIDER_GESTION'"); if ($toVal): ?><div class="warn-box warn-red">🔔 <?= $toVal ?> paiement(s) à valider (versement sous 24 h maximum). <a href="/admin/finances#versements">Ouvrir la file</a></div><?php endif; ?>
 <?php if ($toPay): ?><div class="warn-box"> <?= fcfa($toPay) ?> de reversements / remboursements à effectuer. <a href="/admin/finances?status=A_VIRER">Voir la file</a></div><?php endif; ?>
 <div class="grid2">
   <div class="panel"><div class="panel-h"><h2>Activité des 14 derniers jours</h2><span class="muted small"><?= $clients ?> clients inscrits</span></div><div style="height:280px"><canvas id="chart"></canvas></div></div>
