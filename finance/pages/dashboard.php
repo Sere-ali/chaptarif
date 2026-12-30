@@ -21,6 +21,8 @@ ob_start(); ?>
   <div class="kpi k5"><span class="ic"><?= icon('gear') ?></span><div><strong>Frais de gestion</strong><small>Frais de gestion payés par les clients</small><b><?= money($k['frais']) ?></b></div></div>
   <div class="kpi k3"><span class="ic"><?= icon('shield') ?></span><div><strong>Garantie Dommage</strong><small>Ménage &amp; Pressing</small><b><?= money($k['garantie']) ?></b></div></div>
   <div class="kpi k4"><span class="ic"><?= icon('undo') ?></span><div><strong>Remboursements / Annulations</strong><small>&nbsp;</small><b><?= money($k['refunds']) ?></b></div></div>
+  <?php $pq = sall("SELECT status, COUNT(*) n, COALESCE(SUM(amount),0) s FROM transactions WHERE type = 'REVERSEMENT' AND status IN ('A_VALIDER_GESTION','A_VALIDER_FINANCE','A_VIRER') GROUP BY status"); $pqN = 0; $pqF = 0; $pqS = 0; foreach ($pq as $x) { $pqN += (int) $x['n']; $pqS += (int) $x['s']; if ($x['status'] === 'A_VALIDER_FINANCE') $pqF = (int) $x['n']; } ?>
+  <a href="/paiements-a-valider" class="kpi k3" style="text-decoration:none;color:inherit"><span class="ic"><?= icon('doc') ?></span><div><strong>Paiements à valider</strong><small><?= $pqF ?> à valider par la Finance · <?= money($pqS) ?></small><b><?= $pqN ?></b></div></a>
 </div>
 <div class="row2">
   <section class="card"><h2>Répartition du volume des prestations</h2><p class="sub">par service — <?= e($per['label']) ?></p>

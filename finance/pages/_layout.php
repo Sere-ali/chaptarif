@@ -9,13 +9,13 @@ $menu = [
 $per = period();
 ?><!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive"><title><?= e($title) ?></title><link rel="icon" href="data:,">
-<link rel="stylesheet" href="/assets/css/fin.css?v=2"></head>
+<link rel="stylesheet" href="/assets/css/fin.css?v=3"></head>
 <body><div class="app">
 <aside class="side" id="side">
   <div class="brand"><img src="/assets/img/logo.svg" alt="" width="44" height="44"><div><b>Chap<span>Tarif</span></b><i>Finance</i></div></div>
   <nav>
   <?php foreach ($menu as [$href, $label, $ic, $perm]): if (!can($perm) && !($perm === 'refunds_lite' && can('refunds'))) continue; ?>
-    <a href="<?= $href ?>" class="<?= $nav === $href ? 'on' : '' ?>"><?= icon($ic) ?><span><?= e($label) ?></span></a>
+    <a href="<?= $href ?>" class="<?= $nav === $href ? 'on' : '' ?>"><?= icon($ic) ?><span><?= e($label) ?></span><?php if ($href === '/paiements-a-valider'): $pqn = (int) sval("SELECT COUNT(*) FROM transactions WHERE type = 'REVERSEMENT' AND status IN ('A_VALIDER_GESTION','A_VALIDER_FINANCE','A_VIRER')"); if ($pqn): ?><em class="nbadge"><?= $pqn ?></em><?php endif; endif; ?></a>
   <?php endforeach ?>
   </nav>
   <div class="wave"></div>

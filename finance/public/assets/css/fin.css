@@ -61,3 +61,5 @@ body.auth{display:grid;place-items:center;min-height:100vh;background:linear-gra
 .grid2>*,.fm>*{min-width:0}.fm input,.fm select,.fm textarea{width:100%}
 .k5{background:#F1EAFB}.k5 .ic{background:#E2D3F6;color:#7B3FC4}
 .kpi{padding:14px 12px;gap:10px}.kpi b{font-size:1.08rem;white-space:nowrap}.kpi .ic{width:40px;height:40px}.kpi small{font-size:.74rem}
+
+.side nav a .nbadge{margin-left:auto;background:#E5484D;color:#fff;border-radius:999px;font-style:normal;font-size:.72rem;font-weight:800;min-width:20px;height:20px;display:grid;place-items:center;padding:0 6px}
