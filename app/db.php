@@ -3,7 +3,7 @@
  * Accès base de données : PostgreSQL (Render, via DATABASE_URL) ou SQLite (local).
  */
 
-const SCHEMA_VERSION = 50; // 41 déjà appliquée en production : ne pas réutiliser
+const SCHEMA_VERSION = 51; // 41 déjà appliquée en production : ne pas réutiliser
 const PROPERTY_TYPES = ['Studio', '1 chambre salon', '2 chambres salon', '3 chambres salon', '4 chambres salon', 'Villa', 'Duplex'];
 
 function db(): PDO
@@ -269,6 +269,7 @@ function db_migrate(): void
     foreach ([
         "ALTER TABLE users ADD COLUMN birthdate TEXT",
         "ALTER TABLE transactions ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE conversations ADD COLUMN welcome_due TEXT",
         "ALTER TABLE bookings ADD COLUMN discount INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE bookings ADD COLUMN discount_code TEXT",
         "ALTER TABLE trips ADD COLUMN universe TEXT NOT NULL DEFAULT 'cars'",

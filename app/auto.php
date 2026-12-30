@@ -58,7 +58,7 @@ function auto_maybe(): void
 {
     if (time() - (int) setting('notif_sweep_last', '0') >= 10) {
         setting_set('notif_sweep_last', (string) time());
-        register_shutdown_function(function () { ignore_user_abort(true); try { payout_notify_sweep(); } catch (Throwable $e) { error_log('sweep: ' . $e->getMessage()); } });
+        register_shutdown_function(function () { ignore_user_abort(true); try { payout_notify_sweep(); conv_welcome_sweep(); } catch (Throwable $e) { error_log('sweep: ' . $e->getMessage()); } });
     }
     if (time() - (int) setting('auto_last', '0') < 300) return;
     register_shutdown_function(function () {

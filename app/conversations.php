@@ -74,7 +74,7 @@ function conv_create_from_form(array $me, bool $pro, array $in): array
     $cid = conv_create($uid, $kind, $b ? (int) $b['id'] : null, $b ? null : conv_kind($kind)[3], $about);
     insert('chat_messages', ['user_id' => $uid, 'conversation_id' => $cid, 'sender' => 'user', 'body' => $body, 'about' => $about, 'read_by_user' => 1, 'read_by_admin' => 0, 'created_at' => now()]);
     $c = one('SELECT * FROM conversations WHERE id = ?', [$cid]);
-    insert('chat_messages', ['user_id' => $uid, 'conversation_id' => $cid, 'sender' => 'admin', 'body' => conv_welcome($c), 'read_by_user' => 1, 'read_by_admin' => 1, 'created_at' => now()]);
+    conv_schedule_welcome($cid); // le message automatique part 1 minute après celui du client
     conv_touch($cid, true);
     return [$cid, null];
 }
@@ -107,6 +107,27 @@ function conv_create(int $userId, string $kind, ?int $bookingId, ?string $subjec
     }
     return (int) insert('conversations', ['user_id' => $userId, 'kind' => $kind, 'booking_id' => $bookingId, 'ref' => $ref ?: $prefix . '-' . time(),
         'status' => 'en_cours', 'subject' => $subject, 'about' => $about, 'created_at' => $at, 'updated_at' => $at, 'last_msg_at' => $at]);
+}
+
+/** Programme le message automatique 1 minute après le message du client. */
+function conv_schedule_welcome(int $cid): void
+{
+    q('UPDATE conversations SET welcome_due = ? WHERE id = ?', [date('Y-m-d H:i:s', time() + 60), $cid]);
+}
+
+/** Envoie les messages automatiques arrivés à échéance (sauf si l'équipe a déjà répondu). */
+function conv_welcome_sweep(?int $onlyCid = null): int
+{
+    $n = 0;
+    $sql = "SELECT * FROM conversations WHERE welcome_due IS NOT NULL AND welcome_due <= ?" . ($onlyCid ? ' AND id = ' . (int) $onlyCid : '') . ' ORDER BY id LIMIT 30';
+    foreach (all($sql, [now()]) as $c) {
+        if (q('UPDATE conversations SET welcome_due = NULL WHERE id = ? AND welcome_due IS NOT NULL', [$c['id']])->rowCount() !== 1) continue; // déjà pris en charge
+        if ((int) val("SELECT COUNT(*) FROM chat_messages WHERE conversation_id = ? AND sender = 'admin'", [$c['id']])) continue;
+        insert('chat_messages', ['user_id' => $c['user_id'], 'conversation_id' => $c['id'], 'sender' => 'admin', 'body' => conv_welcome($c), 'read_by_user' => 0, 'read_by_admin' => 1, 'created_at' => now()]);
+        conv_touch((int) $c['id'], false);
+        $n++;
+    }
+    return $n;
 }
 
 /** Premier message automatique de ChapTarif, selon le type de demande. */

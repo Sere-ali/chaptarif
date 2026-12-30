@@ -74,7 +74,7 @@ if (($legacy || $conv) && is_post()) {
         if ($conv) conv_touch($cid, true);
         // Message automatique : seulement après le premier message écrit par le client.
         if ($conv && !(int) val("SELECT COUNT(*) FROM chat_messages WHERE conversation_id = ? AND sender = 'admin'", [$cid])) {
-            insert('chat_messages', ['user_id' => $uid, 'conversation_id' => $cid, 'sender' => 'admin', 'body' => conv_welcome($conv), 'read_by_user' => 1, 'read_by_admin' => 1, 'created_at' => now()]);
+            if (!val('SELECT welcome_due FROM conversations WHERE id = ?', [$cid])) conv_schedule_welcome((int) $cid); // envoyé 1 minute plus tard
         }
         $ok = true;
     } elseif ($att['ok'] && $recent >= 15) $err = 'Trop de messages : patientez une minute.';
@@ -129,7 +129,7 @@ if ($conv) {
           <?php if ($w['time']): ?><li>🕖 <?= e($w['time_label']) ?> : <?= e($w['time']) ?></li><?php endif; ?>
           <?php if ($w['route']): ?><li>📍 <?= e($w['route']) ?></li><?php endif; ?>
         </ul>
-        <a class="cv-bk-btn" href="<?= $providerMode ? '/espace-prestataire?vue=reservations#b' . (int) $b['id'] : '/compte#' . e($b['ref']) ?>">Voir ma réservation</a>
+        <a class="cv-bk-btn" href="<?= $providerMode ? '/espace-prestataire?vue=reservation&amp;id=' . (int) $b['id'] : '/compte?ref=' . urlencode($b['ref']) . '#' . e($b['ref']) ?>">Voir ma réservation</a>
       </div>
     </div>
     <?php endif; ?>
