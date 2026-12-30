@@ -215,7 +215,11 @@
 
   // Progressive Web App
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+    window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').then(function (r) { try { r.update(); } catch (e) {} }).catch(function () {}); });
+    // Mise à jour automatique : quand une nouvelle version de l'application s'installe, la page se recharge une seule fois.
+    var hadCtl = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (!hadCtl || reloaded) return; reloaded = true; location.reload(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }).catch(function () {}); });
   }
 
   // Mémorise l'invite d'installation pour le menu de l'accueil
