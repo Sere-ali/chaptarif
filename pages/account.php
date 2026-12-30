@@ -16,6 +16,15 @@ if (is_post()) {
         $reason = trim((string) ($_POST['reason'] ?? ''));
         if (mb_strlen($reason) < 10) flash('error', 'Décrivez le problème en quelques mots (10 caractères minimum).');
         elseif (booking_dispute($b, $reason)) flash('warn', 'Réclamation enregistrée. Le paiement est gelé : notre équipe vous contacte sous 24h.');
+    } elseif ($act === 'cancel_request') {
+        // Le client est libre d'annuler : la demande gèle le paiement et arrive chez nous (file « Litiges & réclamations ») pour traitement.
+        $reason = trim((string) ($_POST['reason'] ?? ''));
+        if (mb_strlen($reason) < 3) $reason = 'Pas de motif précisé';
+        if (booking_dispute($b, '[Annulation demandée par le client] ' . $reason)) {
+            flash('warn', 'Demande d\'annulation envoyée. Le paiement est gelé : notre équipe la traite sous 24 h.');
+            $pu = $b['provider_id'] ? provider_user_id((int) $b['provider_id']) : 0;
+            if ($pu) notify_user($pu, 'annulation', 'Annulation demandée', 'Le client demande l\'annulation de la réservation ' . $b['ref'] . '.', '/espace-prestataire?vue=reservation&id=' . (int) $b['id'], (int) $b['id']);
+        }
     } elseif ($act === 'pay' && $b['status'] === 'EN_ATTENTE_PAIEMENT') {
         // Déjà payé chez SasPay mais pas encore enregistré : on le constate au lieu de faire repayer le client.
         if (payment_mode() === 'saspay' && payment_verify($b)) {
@@ -78,8 +87,13 @@ view('layout/header', compact('title', 'active'));
               <div class="bk-actions">
                 <form method="post" data-confirm="Confirmez-vous que le service a bien été réalisé ? Le prestataire sera payé immédiatement."><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $b['id'] ?>"><button name="action" value="confirm" class="btn btn-primary">✓ Confirmer la fin du travail</button></form>
                 <button class="btn btn-ghost" data-toggle="#dsp<?= (int) $b['id'] ?>"> Signaler un problème</button>
+                <button class="btn btn-ghost" data-toggle="#cnl<?= (int) $b['id'] ?>">✕ Annuler ma réservation</button>
               </div>
             <?php endif; ?>
+            <form method="post" class="dispute" id="cnl<?= (int) $b['id'] ?>" hidden><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
+              <label class="fld"><span>Pourquoi annulez-vous ? (facultatif)</span><textarea name="reason" rows="2" maxlength="300" placeholder="Ex. changement de programme…"></textarea></label>
+              <button name="action" value="cancel_request" class="btn btn-danger" onclick="return confirm('Envoyer la demande d\'annulation de cette réservation ?')">Envoyer ma demande d'annulation</button>
+            </form>
             <form method="post" class="dispute" id="dsp<?= (int) $b['id'] ?>" hidden><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
               <label class="fld"><span>Que s'est-il passé ?</span><textarea name="reason" rows="3" required minlength="10" placeholder="Ex. le prestataire ne s'est pas présenté, travail non conforme…"></textarea></label>
               <button name="action" value="dispute" class="btn btn-danger">Ouvrir une réclamation (gèle le paiement)</button>
@@ -96,7 +110,8 @@ view('layout/header', compact('title', 'active'));
             <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $b['id'] ?>"><button name="action" value="cancel" class="btn btn-ghost">Annuler</button></form>
           </div>
         <?php elseif ($b['status'] === 'EN_LITIGE'): ?>
-          <div class="alert alert-error small">Réclamation en cours d'examen : « <?= e($b['dispute_reason']) ?> ». Le paiement reste gelé jusqu'à la décision de notre équipe.</div>
+          <?php if (str_starts_with((string) $b['dispute_reason'], '[Annulation')): ?><div class="alert alert-warn small">Demande d'annulation envoyée : notre équipe la traite sous 24 h. Le paiement reste gelé jusqu'à sa décision (remboursement en cas d'acceptation).</div>
+          <?php else: ?><div class="alert alert-error small">Réclamation en cours d'examen : « <?= e($b['dispute_reason']) ?> ». Le paiement reste gelé jusqu'à la décision de notre équipe.</div><?php endif; ?>
         <?php elseif ($b['status'] === 'VALIDE' && in_array($b['universe'], ['cars', 'covoiturage'], true)): ?>
           <a class="btn btn-soft btn-sm" href="/billet?ref=<?= urlencode($b['ref']) ?>">Voir le billet</a>
         <?php endif; ?>
