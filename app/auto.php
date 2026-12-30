@@ -43,8 +43,23 @@ function auto_run(bool $force = false): array
 }
 
 /** Lancement discret après la réponse, au plus toutes les 5 minutes. */
+/** Prévient le prestataire de tout versement passé à « EFFECTUE » (par Finance, l'admin ou SasPay) qui n'a pas encore été notifié. */
+function payout_notify_sweep(): int
+{
+    $n = 0;
+    foreach (all("SELECT t.* FROM transactions t WHERE t.type = 'REVERSEMENT' AND t.status = 'EFFECTUE' AND t.provider_id IS NOT NULL AND t.created_at > ?
+                  AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.kind = 'versement' AND n.booking_id = t.booking_id) ORDER BY t.id LIMIT 20", [date('Y-m-d H:i:s', time() - 7 * 86400)]) as $t) {
+        payout_notify($t); $n++;
+    }
+    return $n;
+}
+
 function auto_maybe(): void
 {
+    if (time() - (int) setting('notif_sweep_last', '0') >= 10) {
+        setting_set('notif_sweep_last', (string) time());
+        register_shutdown_function(function () { ignore_user_abort(true); try { payout_notify_sweep(); } catch (Throwable $e) { error_log('sweep: ' . $e->getMessage()); } });
+    }
     if (time() - (int) setting('auto_last', '0') < 300) return;
     register_shutdown_function(function () {
         ignore_user_abort(true); @set_time_limit(120);

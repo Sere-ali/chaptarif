@@ -17,6 +17,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             email_confirm('Virement effectué ' . $t['ref'] . ' (' . money($t['amount']) . ') — réf. ' . $ref);
             $n = site_rw()->prepare("UPDATE transactions SET status = 'EFFECTUE', reference = ?, note = COALESCE(note,'') || ? WHERE id = ? AND type = 'REVERSEMENT' AND status = 'A_VIRER'");
             $n->execute([$ref, ' · virement SasPay effectué, enregistré par Finance (' . $who . ') le ' . now(), $id]);
+            // Réveille le site : il prévient aussitôt le prestataire (« Versement effectué »).
+            $u = rtrim((string) (env('SITE_PUBLIC_URL') ?: 'https://chaptarif.com'), '/') . '/sante';
+            if (function_exists('curl_init') && env('APP_ENV') !== 'local') { $c = curl_init($u); curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 4, CURLOPT_NOBODY => true]); @curl_exec($c); curl_close($c); }
             audit('versement.effectue', $t['ref'] . ' · ' . $t['amount'] . ' FCFA · réf. ' . $ref);
             $_SESSION['msg'] = 'Virement ' . $t['ref'] . ' enregistré.';
         }
