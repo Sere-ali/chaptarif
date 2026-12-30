@@ -133,14 +133,7 @@ function conv_welcome_sweep(?int $onlyCid = null): int
 /** Premier message automatique de ChapTarif, selon le type de demande. */
 function conv_welcome(array $c): string
 {
-    $ref = $c['ref'];
-    return match ($c['kind']) {
-        'reclamation'   => "Bonjour,\nNous prenons en charge votre réclamation (dossier $ref). Notre équipe étudie votre demande et vous revient au plus vite avec une solution.\nDécrivez-nous le problème ci-dessous ; vous pouvez joindre des photos.",
-        'modification'  => "Bonjour,\nNous avons bien reçu votre demande de modification (dossier $ref). Indiquez-nous ce que vous souhaitez changer : notre équipe vous répond au plus vite.",
-        'remboursement' => "Bonjour,\nNous avons bien reçu votre demande de remboursement (dossier $ref). Expliquez-nous la raison ci-dessous : notre équipe l'étudie et vous revient au plus vite.",
-        'question'      => "Bonjour,\nMerci pour votre message (dossier $ref). Posez votre question ci-dessous : notre équipe vous répond au plus vite.",
-        default         => "Bonjour,\nMerci pour votre message (dossier $ref). Dites-nous comment nous pouvons vous aider : notre équipe vous répond au plus vite.",
-    };
+    return "Bonjour,\n\nNous avons bien reçu votre message. Notre équipe reviendra vers vous dans les meilleurs délais.\n\nService client ChapTarif";
 }
 
 /** Titre affiché d'une conversation. */
