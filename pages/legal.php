@@ -32,27 +32,25 @@ view('layout/header', compact('title', 'desc'));
     <p>Les prix sont affichés à l'avance, en francs CFA, toutes taxes comprises. Le total à payer, comprenant les éventuels frais de gestion, est affiché avant la validation de votre réservation.</p>
     <h3>5. Paiement sous séquestre</h3>
     <p>Les paiements s'effectuent par Mobile Money (Wave, Orange Money, MTN MoMo, Moov). Les sommes reçues par ChapTarif sont conservées sous séquestre. Elles sont reversées au prestataire, déduction faite de la commission de ChapTarif, après votre confirmation de la bonne exécution du service, ou lorsque le prestataire saisit le code de validation que vous lui avez remis. Ne remettez ce code qu'une fois le service terminé.</p>
-    <h3>6. Commissions et frais</h3>
-    <p>ChapTarif prélève une commission sur chaque prestation : <?= (int) setting('commission_menage') ?> % pour les services à domicile et la beauté à domicile, <?= (int) setting('commission_immobilier') ?> % pour l'immobilier. Des frais de gestion de <?= fcfa(setting('gestion_fee', 500)) ?> s'ajoutent à chaque réservation. Les commissions sont incluses dans les prix affichés.</p>
-    <h3>7. Garantie Dommage</h3>
+    <h3>6. Garantie Dommage</h3>
     <p>La Garantie Dommage est une option payante pour certains services. Ses conditions sont détaillées sur la page <a href="/garantie-dommage">Garantie Dommage</a>.</p>
-    <h3>8. Annulation et remboursement</h3>
+    <h3>7. Annulation et remboursement</h3>
     <p>Une réservation non payée peut être annulée à tout moment. Pour une réservation payée, si le service n'a pas été rendu ou n'est pas conforme, vous ouvrez une réclamation depuis « Mes réservations » ; après examen, vous êtes remboursé selon la décision de notre équipe, intégralement lorsque le service n'a pas été rendu.</p>
-    <h3>9. Réclamations et litiges</h3>
+    <h3>8. Réclamations et litiges</h3>
     <p>En cas d'absence, de retard important ou de travail non conforme, vous ouvrez une réclamation depuis votre compte. Le paiement est alors gelé, notre équipe entend les deux parties puis arbitre. Vous pouvez aussi nous écrire <?= $contact ?>.</p>
-    <h3>10. Engagements des prestataires</h3>
+    <h3>9. Engagements des prestataires</h3>
     <p>Le prestataire fournit des informations et des pièces exactes, rend le service décrit au prix affiché et respecte les lois applicables à son activité. Toute fausse déclaration, fraude ou comportement abusif peut entraîner la suspension ou la suppression du compte.</p>
-    <h3>11. Usages interdits</h3>
+    <h3>10. Usages interdits</h3>
     <p>Il est interdit d'utiliser la plateforme pour une activité illégale, d'usurper l'identité d'une autre personne, de contourner le paiement sous séquestre, ou de perturber le fonctionnement du site.</p>
-    <h3>12. Responsabilité</h3>
+    <h3>11. Responsabilité</h3>
     <p>ChapTarif s'efforce de maintenir le site accessible et sécurisé, sans pouvoir garantir une disponibilité continue. ChapTarif ne répond pas des dommages causés par un prestataire en dehors des cas couverts par la Garantie Dommage et du traitement des réclamations décrit ci-dessus.</p>
-    <h3>13. Propriété intellectuelle</h3>
+    <h3>12. Propriété intellectuelle</h3>
     <p>Le nom ChapTarif, le logo, les textes et les visuels du site sont protégés. Toute reproduction sans autorisation écrite est interdite.</p>
-    <h3>14. Données personnelles</h3>
+    <h3>13. Données personnelles</h3>
     <p>Le traitement de vos données est décrit dans notre <a href="/confidentialite">politique de confidentialité</a>.</p>
-    <h3>15. Modification des conditions</h3>
+    <h3>14. Modification des conditions</h3>
     <p>ChapTarif peut faire évoluer ces conditions. La version applicable à une réservation est celle en vigueur au moment où vous la validez.</p>
-    <h3>16. Droit applicable</h3>
+    <h3>15. Droit applicable</h3>
     <p>Ces conditions sont régies par le droit ivoirien. En cas de désaccord persistant, les tribunaux d'Abidjan sont compétents, après une tentative de solution amiable avec notre service client.</p>
 
 <?php elseif ($route === 'confidentialite'): ?>
