@@ -53,7 +53,7 @@ $ck = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="curre
       </div>
       <div class="gd-delai">
         <h3><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1E7A30" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Délai de déclaration</h3>
-        <p>Toute réclamation doit être effectuée dans un délai de <mark>24 heures (24 h)</mark> après la prestation et la réception (du service ou des vêtements).</p>
+        <p>Tout signalement de dommage ou ouverture de litige doit être effectué dans un délai maximum de <mark>24 heures (24 h)</mark> suivant la validation de la prestation.</p>
       </div>
     </div>
 
